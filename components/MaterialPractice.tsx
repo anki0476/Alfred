@@ -1,5 +1,6 @@
 "use client";
 
+import { AlfredLoading } from "./AlfredLoading";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, Sparkles } from "lucide-react";
 
@@ -66,6 +67,6 @@ export function MaterialPractice({ material, onClose, onRead }: { material: Mate
       {feedback && <section className="practice-feedback" aria-live="polite"><span className="small-label">Alfred’s feedback</span><h2>{assessmentLabels[feedback.assessment]}</h2>{feedback.answerQuote && <blockquote><span>You said</span><p>“{feedback.answerQuote}”</p></blockquote>}{feedback.strengths && <p>{feedback.strengths}</p>}<p>{feedback.guidance}</p>{feedback.followUp && <div className="practice-followup"><strong>Think it through</strong><p>{feedback.followUp}</p><small>Add your reasoning to the answer above, then ask for feedback again.</small></div>}{feedback.evidence.length > 0 && <details className="practice-evidence" open><summary>Evidence from {material.name}</summary>{feedback.evidence.map((source, index) => <blockquote key={index}><p>{source.quote}</p><cite>{source.location}</cite></blockquote>)}</details>}</section>}
       <details className="practice-new-set"><summary>Start a new set of questions</summary><p>This replaces this file’s current questions and answers.</p><label htmlFor="new-practice-focus">Focus (optional)</label><input id="new-practice-focus" maxLength={500} value={focus} disabled={Boolean(busy)} onChange={event => setFocus(event.target.value)} /><button className="text-button" disabled={Boolean(busy)} onClick={() => void ask("generate")}>{busy === "generate" ? "Preparing questions…" : "Replace with a new set"}</button></details>
     </>}
-    <div role="status" className="practice-progress">{busy === "generate" ? "Alfred is reading your source and preparing questions." : busy === "feedback" ? "Alfred is comparing your explanation with the material." : ""}</div>
+    {busy && <AlfredLoading label={busy === "generate" ? "Preparing questions from your material…" : "Thinking through your explanation…"} />}
   </section>;
 }

@@ -1252,3 +1252,5 @@ html{scroll-behavior:smooth} :where(.side-panel,.material-view,.reader-viewport)
 .studio-followup-actions .primary-button:hover{background:#3543a5;border-color:#3543a5}
 .studio-followup-actions .secondary-button:hover{background:#e9ecff}
 .studio-followup-actions :focus-visible{outline:3px solid #4655c4;outline-offset:3px}
+
+.alfred-loading{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:180;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:12px 20px;background:#242838;color:#f3f5ff;border:1px solid #7183b344;border-radius:999px;box-shadow:0 8px 32px #141c3526;pointer-events:none;font-size:15px;line-height:1.4}.alfred-loading .notch-orb{flex-shrink:0}@media(max-width:560px){.alfred-loading{bottom:20px;width:max-content;font-size:14px;padding:10px 16px}}

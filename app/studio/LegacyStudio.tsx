@@ -6,6 +6,7 @@ import { RetroComputer } from "../../components/landing/RetroComputer";
 import { WorkspaceHeader } from "../../components/WorkspaceHeader";
 import { GeneralSettings } from "../../components/GeneralSettings";
 import { Appearance } from "../../components/Appearance";
+import { AlfredLoading } from "../../components/AlfredLoading";
 import { VoiceOrb } from "../../components/VoiceOrb";
 import { NotebookReader } from "../../components/NotebookReader";
 import { BooksShowcase } from "../../components/ui/books-showcase";
@@ -536,6 +537,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
         </div>
         }
         <div className="studio">
+          {(transcribing || (busy && !openingMicrophone && !recording && busy !== "Finishing recording")) && <AlfredLoading label={transcribing ? "Listening back to your explanation…" : busy === "Opening your studio" || busy === "Opening recall practice" ? "Preparing your next question…" : busy + "…"} />}
           <div className="intro intro-with-mascot">
             <span className="eyebrow">TEACH TO UNDERSTAND</span>
             <h1>Let’s hear your thinking.</h1>
@@ -544,7 +546,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             <div className="studio-mascot"><RetroComputer sound={false} faceOnly listening={recording} voiceLevel={level} /></div>
           </div>
           {!bootstrap && !error && (
-            <div className="notice">Opening your study studio…</div>
+            <AlfredLoading label="Opening your study studio…" />
           )}
           {bootstrap?.canPractice && !bootstrap.configured.openai && (
             <div className="notice">
