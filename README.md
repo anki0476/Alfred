@@ -48,7 +48,7 @@ Physical microphone, browser shortcut delivery and responsive visual checks shou
 - `node scripts/test-live-cases.mjs http://127.0.0.1:5174` tests six synthetic edge cases, including Hinglish.
 - `node node_modules/typescript/bin/tsc --noEmit` checks TypeScript.
 
-Live model tests are sampled evidence. Passing them does not guarantee every natural-language interpretation is correct. The study notes are authored prototype content and still need subject-expert review. The initial review schedule is one day after completing practice. General document ingestion, full-syllabus coverage and a teacher dashboard are outside this core build.
+Live model tests are sampled evidence. Passing them does not guarantee every natural-language interpretation is correct. The study notes are authored prototype content and still need subject-expert review. The initial review schedule is one day after completing practice. Full school-syllabus coverage and empirically calibrated mastery remain outside this prototype. The adaptive journey and teacher dashboard are described below.
 
 ## Provider references
 
@@ -58,3 +58,26 @@ Live model tests are sampled evidence. Passing them does not guarantee every nat
 - https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/rest-api
 
 Keep hosted keys in Sites runtime secrets. The checked-in hosting manifest contains only Site identity and binding declarations.
+
+
+## Adaptive journey and classroom
+The main Start learning links open /learn. /studio retains the original conversational algebra lab; /materials retains uploaded-material practice. Those separate activities do not silently contribute to the new mastery estimates.
+
+The /learn mini-syllabus contains factorisation, zero product, valid division and completeness, with explicit prerequisite edges. Four diagnostic questions establish concept-specific evidence. Bounded templates generate three difficulty levels (positive, negative and scaled coefficients), independently checked by exact rational arithmetic. Difficulty follows the current evidence estimate, not an empirically calibrated item-response model.
+
+The student selects an answer and explains it by text or voice, then confirms a quoted interpretation. OpenAI Responses extracts reasoning evidence; Decisions selects a permitted teaching action. A follow-up choice actually targets the same concept. Suspected reasoning mistakes require another explicit misconception on a fresh probe before they are marked confirmed. Ambiguous explanations leave mastery unchanged. Successful learning resolves the current gap while preserving prior attempts.
+
+Mastery is a transparent heuristic: success adds 0.25 / 0.30 / 0.35 by level, verified difficulty subtracts 0.25, values are bounded to 0–1. Unassessed is distinct from zero mastery. At least three supported explanations and score 0.8 are required for the strongest label. Estimates are not exam grades or calibrated probabilities.
+
+Due reviews are stored persistently per concept. First success schedules one day, successful due reviews double the interval up to 30 days, and a lapse schedules ten minutes. Early extra practice does not postpone an upcoming review. No email or push reminders are implied. Next-question ordering is diagnostic, suspected gap probe, Decisions follow-up, overdue review, then weakest concept / prerequisite.
+
+Learning records use optimistic version checks and idempotent confirmation. Correcting an attempt replays earlier evidence and removes later dependent changes, including review dates. Relevant prior concept evidence is retrieved directly from this record. AgentMemory was evaluated and deliberately not installed.
+
+At /teacher, a class owner creates one class and receives an invitation code. Learners explicitly join under an alias and can leave to stop sharing. Only the owner can read the class dashboard. It contains concept gap aggregates and participation summaries, never transcripts or uploaded files. No synthetic class data is seeded. Guest ownership follows the HttpOnly visitor cookie; use sign-in for cross-device access. Guest records are not automatically merged on sign-in.
+
+Validation:
+- node node_modules/tsx/dist/cli.mjs --test tests/adaptive.test.ts tests/core.test.ts tests/voice-gesture.test.ts
+- node scripts/test-live-adaptive.mjs (local port 5174 only, bills small Responses/Decisions requests; synthetic guest identities)
+- node scripts/test-live-reasoning.mjs (local only, checks misconception, guessing and instruction injection)
+
+Apply the additive 0001 migration to local D1 before testing. Sites applies it to the hosted database during deployment. Subject-expert review and broader learner evaluation are still required.

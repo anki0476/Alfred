@@ -467,6 +467,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
         </a>
 
         <nav aria-label="Study navigation">
+          <a className="text-button" href="/learn">Learning journey</a>
+          <a className="text-button" href="/teacher">Classroom</a>
           <button
             className={!notebookPage && !materialsPage && !panel ? "nav-item active" : "nav-item"}
             onClick={() => { if (notebookPage || materialsPage) window.location.href = "/studio"; else setPanel(null); }}

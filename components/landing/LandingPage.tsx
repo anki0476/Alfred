@@ -39,7 +39,7 @@ export default function LandingPage() {
 
     <div className="alfred-start" id="start-learning">
       <p className="alfred-keyboard-hint"><span aria-hidden="true">⌨</span> Go on, say hello. Press a key.</p>
-      <PopLink className="alfred-primary alfred-pop" href="/studio">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></PopLink>
+      <PopLink className="alfred-primary alfred-pop" href="/learn">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></PopLink>
 
     </div>
 
@@ -52,7 +52,7 @@ export default function LandingPage() {
 
 
   </main>
-  <section className="alfred-how" id="how-it-works" aria-labelledby="alfred-how-title"><div><span className="alfred-eyebrow">Learning by explaining</span><h2 id="alfred-how-title">Your thinking.<br/>A little clearer<span>.</span></h2><p>Explain, reflect, and try again.</p><a className="alfred-faq-start" href="/studio"><span>Start learning</span></a></div><div className="alfred-steps">
+  <section className="alfred-how" id="how-it-works" aria-labelledby="alfred-how-title"><div><span className="alfred-eyebrow">Learning by explaining</span><h2 id="alfred-how-title">Your thinking.<br/>A little clearer<span>.</span></h2><p>Explain, reflect, and try again.</p><a className="alfred-faq-start" href="/learn"><span>Start learning</span></a></div><div className="alfred-steps">
         <section><span aria-hidden="true">✳</span><div><h3>Explain your approach</h3><p>Work through an algebra problem and tell Alfred how you got there. Use your voice or type it out.</p></div></section>
         <section><span aria-hidden="true">⌘</span><div><h3>Make your thinking clear</h3><p>Check what Alfred understood before it looks at your reasoning. A good question can uncover a missed assumption.</p></div></section>
         <section><span aria-hidden="true">✧</span><div><h3>Give it another go</h3><p>Refine your explanation, then try a fresh problem. The study studio keeps your learning evidence in view.</p></div></section>
@@ -68,7 +68,7 @@ export default function LandingPage() {
         ["What if Alfred misunderstands me?", "You get a confirmation step before your explanation is assessed. Edit the transcript or interpretation until it matches what you meant, then continue. You can also correct an earlier explanation in the study studio."],
         ["Can Alfred make mistakes?", "Yes. Alfred uses AI to interpret explanations and choose follow-up questions. Mathematical checks support the current algebra exercises, but you should still review the reasoning and compare it with your course material when something seems wrong."],
       ].map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true"/></summary><p>{answer}</p></details>)}
-      <a className="alfred-faq-start" href="/studio">Ready to think it through? <span>Start learning</span></a>
+      <a className="alfred-faq-start" href="/learn">Ready to think it through? <span>Start learning</span></a>
     </div>
     <footer className="alfred-faq-footer"><a href="#home" aria-label="Alfred, back to top">alfred<span>.</span></a><p>A little curiosity goes a long way.</p><a href="#home">Back to top</a></footer>
   </section></div>;
