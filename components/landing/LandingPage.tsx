@@ -38,14 +38,14 @@ export default function LandingPage() {
     <div className="alfred-hello"><span className="alfred-handwriting">your curious study companion</span><AnnotatedText key={intro} variant="loopArrow" delay={0.6} duration={1.35} color="text-[#98a18f]" className="alfred-arrow-annotation"><span aria-hidden="true">&nbsp;</span></AnnotatedText></div>
 
     <div className="alfred-start" id="start-learning">
-      <p className="alfred-keyboard-hint"><span aria-hidden="true">⌨</span> Go on, say hello. Press a key.</p>
+      <p className="alfred-keyboard-hint"><span aria-hidden="true">⌨</span> Go on, press a key.</p>
       <PopLink className="alfred-primary alfred-pop" href="/learn">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></PopLink>
 
     </div>
 
     <footer className="alfred-footer">
       <div className="alfred-meta"><span className="alfred-eyebrow">The approach</span><p>Explain it in your own words.<br/>Find the gaps, together.</p></div>
-      <div className="alfred-meta"><span className="alfred-eyebrow">On the desk</span><p>Algebra, a fresh perspective<br/>& a very curious computer.</p></div>
+      <div className="alfred-meta"><span className="alfred-eyebrow">On the desk</span><p>A very curious computer.</p></div>
       <div className="alfred-meta alfred-footer-sign"><span className="alfred-eyebrow">Made for understanding</span><p>Small steps. Real lightbulb moments.</p></div>
 
     </footer>
@@ -73,3 +73,4 @@ export default function LandingPage() {
     <footer className="alfred-faq-footer"><a href="#home" aria-label="Alfred, back to top">alfred<span>.</span></a><p>A little curiosity goes a long way.</p><a href="#home">Back to top</a></footer>
   </section></div>;
 }
+
