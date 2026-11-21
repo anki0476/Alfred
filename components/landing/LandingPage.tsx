@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { TourButton } from "../GuidedTour";
 import { MeetAlfred } from "./MeetAlfred";
 
 import { PopLink } from "../ui/pop-button";
@@ -39,7 +40,7 @@ export default function LandingPage() {
 
     <div className="alfred-start" id="start-learning">
       <p className="alfred-keyboard-hint"><span aria-hidden="true">⌨</span> Go on, press a key.</p>
-      <PopLink className="alfred-primary alfred-pop" href="/studio">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></PopLink>
+      <PopLink className="alfred-primary alfred-pop" href="/studio">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></PopLink><TourButton/>
 
     </div>
 

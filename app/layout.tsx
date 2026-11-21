@@ -1,3 +1,4 @@
+import {GuidedTour} from "../components/GuidedTour";
 import {SmoothScroll} from "../components/SmoothScroll";
 import {GlobalMusic} from "../components/GlobalMusic";
 import type { Metadata } from "next";
@@ -23,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased"><ThemeInit /><SmoothScroll /><InteractionSounds /><CursorEffects />{children}<GlobalMusic /></body>
+      <body className="antialiased"><ThemeInit /><SmoothScroll /><InteractionSounds /><CursorEffects />{children}<GlobalMusic /><GuidedTour /></body>
     </html>
   );
 }
