@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { InteractionSounds } from "../components/InteractionSounds";
 
 export const metadata: Metadata = {
   title: "Alfred — Teach it. Understand it.",
@@ -17,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased"><InteractionSounds />{children}</body>
     </html>
   );
 }

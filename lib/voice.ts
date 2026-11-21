@@ -35,15 +35,27 @@ export async function recordVoice(
   onLevel: (level: number) => void = () => {},
   onDisconnect: () => void = () => {},
 ) {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-  });
-  let context: AudioContext | null = null;
+  // Resume during the initiating keyboard/click gesture, before permission awaits.
+  const context = new AudioContext({ sampleRate: 16000 });
+  let stream: MediaStream | undefined;
   let meter: ReturnType<typeof setInterval> | undefined;
   try {
-    context = new AudioContext({ sampleRate: 16000 });
+    const resumed = context.resume();
+    // Attach a handler immediately while the permission prompt is pending.
+    void resumed.catch(() => {});
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+    });
     await context.audioWorklet.addModule("/pcm-capture.js");
-    await context.resume();
+    let resumeTimeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([resumed, new Promise<never>((_, reject) => {
+        resumeTimeout = setTimeout(() => reject(new Error("Microphone audio could not resume.")), 2000);
+      })]);
+    } finally {
+      clearTimeout(resumeTimeout);
+    }
+    const captureStream = stream;
     const source = context.createMediaStreamSource(stream);
     const capture = new AudioWorkletNode(context, "pcm-capture");
     const silence = context.createGain();
@@ -91,7 +103,7 @@ export async function recordVoice(
       onLevel(0);
       analyser.disconnect();
       source.disconnect();
-      stream.getTracks().forEach((track) => track.stop());
+      captureStream.getTracks().forEach((track) => track.stop());
       await new Promise<void>((resolve) => {
         resolveFlush = resolve;
         capture.port.postMessage("flush");
@@ -105,7 +117,7 @@ export async function recordVoice(
   } catch (error) {
     clearInterval(meter);
     onLevel(0);
-    stream.getTracks().forEach((track) => track.stop());
+    stream?.getTracks().forEach((track) => track.stop());
     await context?.close();
     throw error;
   }

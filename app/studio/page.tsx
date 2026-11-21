@@ -27,6 +27,7 @@ import { pack, type Session, type Turn } from "../../lib/pack";
 import { notebook } from "../../lib/learning";
 import { recordVoice, type AudioSegment } from "../../lib/voice";
 import { VoiceGesture, isVoiceShortcut } from "../../lib/voice-gesture";
+import { voiceSound } from "../../lib/voice-sounds";
 
 type Bootstrap = {
   canPractice: boolean;
@@ -72,6 +73,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
   const [readerStart, setReaderStart] = useState(0);
   const [panel, setPanel] = useState<Panel>(null);
   const [recording, setRecording] = useState(false);
+  const [openingMicrophone, setOpeningMicrophone] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [audioPending, setAudioPending] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -310,7 +312,10 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     }
   }
   async function finishRecording() {
+    const hadIntent = microphoneIntent.current;
     microphoneIntent.current = false;
+    setOpeningMicrophone(false);
+    if (hadIntent) voiceSound("end");
     const stop = stopRecording.current;
     stopRecording.current = null;
     if (!stop) return; // An outstanding permission request checks intent on return.
@@ -333,6 +338,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     setError("");
     microphoneTransition.current = true;
     microphoneIntent.current = true;
+    setOpeningMicrophone(true);
+    voiceSound("start");
     setBusy("Opening microphone");
     try {
       segments.current = [];
@@ -366,6 +373,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
       );
     } finally {
       microphoneTransition.current = false;
+      setOpeningMicrophone(false);
       if (mounted.current) setBusy("");
     }
   }
@@ -481,7 +489,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
         <button className="workspace-settings" onClick={() => setPanel("settings")}><Settings2 size={18} /> Connections</button>
       </header>
       {materialsPage ? <main className="main"><MaterialsLibrary /></main> : notebookPage ? <main className="main notebook-page"><section className="notebook-page-content">{notebookContent}</section></main> : <main className="main">
-        {(recording || speaking) && <div className="voice-notch-dock">
+        {(openingMicrophone || recording || speaking) && <div className="voice-notch-dock">
           <div
             className={`voice-notch ${recording ? "is-listening" : ""} ${voiceActive ? "is-active" : ""}`}
             style={{ "--voice-level": level } as CSSProperties}
@@ -490,7 +498,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             <span className="notch-label" role="status">
               {voiceLabel}
             </span>
-            {recording ? (
+            {recording || openingMicrophone ? (
               <>
                 <span className="voice-wave" aria-hidden="true">
                   {[0.4, 0.75, 1, 0.6, 0.9].map((scale, i) => (
@@ -504,13 +512,14 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                   {Math.floor(elapsed / 60)}:
                   {String(elapsed % 60).padStart(2, "0")}
                 </span>
-                <button
+                {handsFree && <button
                   className="notch-action"
                   onClick={() => gesture.current?.finish()}
                   aria-label="Finish listening"
+                  data-voice-cue
                 >
                   <Check size={15} /> Done
-                </button>
+                </button>}
               </>
             ) : speaking ? (
               <button className="notch-action" onClick={stopSpeech}>
@@ -732,6 +741,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                     <div className="voice-actions">
                       <button
                         className={`mic-button ${recording ? "recording" : ""}`}
+                        data-voice-cue
                         onClick={() => gesture.current?.toggleHandsFree()}
                         disabled={!recording && !canRecord}
                         aria-pressed={recording}
