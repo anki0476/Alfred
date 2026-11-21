@@ -1,4 +1,5 @@
 "use client";
+import {WorkspaceHeader} from "./WorkspaceHeader";
 import { useEffect, useState } from "react";
 type Dashboard = {
   count: number;
@@ -66,15 +67,7 @@ export default function Classroom() {
     }
   }
   return (
-    <main className="learning-shell">
-      <nav className="learning-nav">
-        <a href="/">alfred.</a>
-        <a href="/learn">Learning journey</a>
-        <a href="/studio">Voice studio</a>
-        <a href="/teacher" aria-current="page">
-          Classroom
-        </a>
-      </nav>
+    <div className="app-shell"><WorkspaceHeader active="/teacher"/><main className="learning-shell">
       <header className="learning-heading">
         <span className="eyebrow">SEE WHERE SUPPORT HELPS</span>
         <h1>Understanding, across your class.</h1>
@@ -251,6 +244,6 @@ export default function Classroom() {
           )}
         </section>
       )}
-    </main>
+    </main></div>
   );
 }

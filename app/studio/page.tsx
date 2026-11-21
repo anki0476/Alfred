@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { MaterialsLibrary } from "../../components/MaterialsLibrary";
 import { RetroComputer } from "../../components/landing/RetroComputer";
+import { WorkspaceHeader } from "../../components/WorkspaceHeader";
 import { GeneralSettings } from "../../components/GeneralSettings";
 import { Appearance } from "../../components/Appearance";
 import { VoiceOrb } from "../../components/VoiceOrb";
@@ -458,41 +459,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
   </>;
   return (
     <div className="app-shell">
-      <header className="workspace-header">
-        <a className="brand" href="/" aria-label="Alfred home">
-          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="34" height="34" fill="none"><path d="M33 8C28 4 25 11 21 18C17 25 11 32 7 29C3 26 5 15 10 13C16 9 20 16 23 22C26 28 29 31 33 28" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
-          <span>
-            alfred<span className="brand-period">.</span>
-          </span>
-        </a>
-
-        <nav aria-label="Study navigation">
-          <a className="text-button" href="/learn">Learning journey</a>
-          <a className="text-button" href="/teacher">Classroom</a>
-          <button
-            className={!notebookPage && !materialsPage && !panel ? "nav-item active" : "nav-item"}
-            onClick={() => { if (notebookPage || materialsPage) window.location.href = "/studio"; else setPanel(null); }}
-          >
-            <Sparkles size={19} /> Study studio
-          </button>
-          <button
-            className={notebookPage ? "nav-item active" : "nav-item"}
-            onClick={() => { window.location.href = "/notebook"; }}
-          >
-            <NotebookPen size={19} /> Mistake notebook{" "}
-            {entries.length > 0 && (
-              <span className="count">{entries.length}</span>
-            )}
-          </button>
-          <button
-            className={materialsPage ? "nav-item active" : "nav-item"}
-            onClick={() => { window.location.href = "/materials"; }}
-          >
-            <BookOpen size={19} /> Study material
-          </button>
-        </nav>
-        <button className="workspace-settings" onClick={() => setPanel("settings")}><Settings2 size={18} /> Settings</button>
-      </header>
+      <WorkspaceHeader active={notebookPage ? "/notebook" : materialsPage ? "/materials" : "/studio"} onSettings={() => setPanel("settings")} onStudio={() => { if (notebookPage || materialsPage) window.location.href = "/studio"; else setPanel(null); }} />
       {materialsPage ? <main className="main"><MaterialsLibrary /></main> : notebookPage ? <main className="main notebook-page"><section className="notebook-page-content">{notebookContent}</section></main> : <main className="main">
         {(openingMicrophone || recording || speaking) && <div className="voice-notch-dock">
           <div

@@ -1,4 +1,5 @@
 "use client";
+import {WorkspaceHeader} from "./WorkspaceHeader";
 import { useEffect, useRef, useState } from "react";
 import {
   syllabus,
@@ -140,16 +141,7 @@ export default function LearningJourney() {
     }
   }
   return (
-    <main className="learning-shell">
-      <nav className="learning-nav">
-        <a href="/">alfred.</a>
-        <a href="/learn" aria-current="page">
-          Learning journey
-        </a>
-        <a href="/studio">Voice studio</a>
-        <a href="/materials">Materials</a>
-        <a href="/teacher">Classroom</a>
-      </nav>
+    <div className="app-shell"><WorkspaceHeader active="/learn"/><main className="learning-shell">
       <header className="learning-heading">
         <span className="eyebrow">EXPLAIN · CHECK · REVISIT</span>
         <h1>Your understanding, connected.</h1>
@@ -522,6 +514,6 @@ export default function LearningJourney() {
           </p>
         </>
       )}
-    </main>
+    </main></div>
   );
 }

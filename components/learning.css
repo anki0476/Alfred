@@ -3,7 +3,7 @@
   margin: auto;
   padding: 24px 28px 80px;
   color: var(--ink);
-  font-family: "DM Sans", sans-serif;
+  font-family: inherit;
 }
 .learning-nav {
   display: flex;
