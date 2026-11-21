@@ -881,6 +881,9 @@ export function BooksShowcase({
           { p: [2.35, -0.64, -0.34], r: [-0.045, -0.42, -0.17], s: 1.22 },
         ];
 
+      if (books.length === 1) {
+        SLOTS.hero[0] = { p: [0, -0.25, 0.6], r: [-0.05, -0.22, -0.035], s: 1.32 };
+      }
       if (!showDetailPanel) {
         SLOTS.detail = { p: [0, -0.05, 0.75], r: [0.02, -0.34, 0.05], s: SLOTS.portrait ? 0.94 : 1.08 };
         return;

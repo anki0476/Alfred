@@ -35,6 +35,12 @@ type Bootstrap = {
   session: Session | null;
 };
 type Panel = "sources" | "notebook" | "settings" | null;
+const emptyNotebookBooks = [{
+  id: "empty-notebook", title: "Mistake Notebook", author: "Alfred · Algebra", year: "", stars: 0,
+  desc: "Your notebook is ready. Saved mistakes will appear here as you practice.",
+  chapters: ["Room for new understanding", "Explain, reflect, try again"],
+  spineBg: "#263f34", spineInk: "#f5f2e8", backBg: "#e8e7da",
+}];
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   const result = (await response.json()) as T & { error?: string };
@@ -1041,7 +1047,7 @@ export default function Studio() {
             )}
             {panel === "notebook" && (
               <>
-                {notebookBooks.length > 0 && <BooksShowcase books={notebookBooks} heroTitle="Notebooks" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) document.getElementById(`entry-${book.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} />}
+                <BooksShowcase books={notebookBooks.length ? notebookBooks : emptyNotebookBooks} heroTitle="Notebooks" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) document.getElementById(`entry-${book.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} />
                 <p className="panel-intro">
                   Your original reasoning, the questions it raised, and the
                   evidence from later attempts.

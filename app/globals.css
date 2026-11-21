@@ -1088,3 +1088,6 @@ textarea:focus {
 .notebook-panel { width: min(1100px, 100%); }
 .notebook-showcase { height: 560px; margin-bottom: 28px; border-radius: 18px; }
 
+
+.notebook-showcase > div:first-of-type > span { max-width: 92%; font-size: clamp(48px, 11vw, 120px); }
+
