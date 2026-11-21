@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getChatGPTUser } from "../../chatgpt-auth";
+import { getLearningIdentity } from "../../../lib/learning-identity";
 import { AppError, speak, transcribe } from "../../../lib/providers";
 
 export async function POST(request: Request) {
@@ -9,8 +9,7 @@ export async function POST(request: Request) {
       request.headers.get("origin") !== new URL(request.url).origin
     )
       throw new AppError("Cross-origin request denied.", 403);
-    if (!(await getChatGPTUser()))
-      throw new AppError("Sign in to use voice.", 401);
+    await getLearningIdentity(request);
     if (Number(request.headers.get("content-length") || 0) > 2000000)
       throw new AppError("Audio segment is too large.", 413);
     if (

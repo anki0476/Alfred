@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { getChatGPTUser } from "../../chatgpt-auth";
+import { getLearningIdentity } from "../../../lib/learning-identity";
 import { AppError, openai } from "../../../lib/providers";
 import { practiceOutputFormat, validatePracticeResult } from "../../../lib/material-practice";
 
@@ -15,7 +15,7 @@ const reply = (value: unknown, status = 200) => Response.json(value, { status, h
 export async function POST(request: Request) {
   try {
     if (request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin) throw new AppError("Cross-origin request denied.", 403);
-    if (!await getChatGPTUser()) throw new AppError("Sign in to practice with your materials.", 401);
+    await getLearningIdentity(request);
     if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) throw new AppError("Upload a study material file.");
     // Enforce an actual body limit, including requests without Content-Length.
     const reader = request.body?.getReader();

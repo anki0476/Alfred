@@ -16,7 +16,6 @@ export function MaterialPractice({ material, onClose, onRead }: { material: Mate
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const lock = useRef(false);
@@ -34,7 +33,7 @@ export function MaterialPractice({ material, onClose, onRead }: { material: Mate
   }
   async function ask(operation: "generate" | "feedback") {
     if (lock.current) return;
-    lock.current = true; setBusy(operation); setError(""); setNotice(""); setNeedsSignIn(false);
+    lock.current = true; setBusy(operation); setError(""); setNotice("");
     const abort = new AbortController(); controller.current = abort;
     const timeout = setTimeout(() => abort.abort(), 90000);
     try {
@@ -43,7 +42,7 @@ export function MaterialPractice({ material, onClose, onRead }: { material: Mate
       else { form.set("question", state.questions[state.index].question); form.set("answer", state.answers[state.index] || ""); }
       const response = await fetch("/api/material-practice", { method: "POST", body: form, signal: abort.signal });
       const result = await response.json() as PracticeResult & { error?: string };
-      if (!response.ok) { setNeedsSignIn(response.status === 401); throw new Error(result.error || "Alfred could not complete this request."); }
+      if (!response.ok) { throw new Error(result.error || "Alfred could not complete this request."); }
       if (result.status === "insufficient_source") { setNotice(result.message || "This material does not provide enough information for this request. Try a clearer source or another focus."); return; }
       if (operation === "generate") commit({ questions: result.questions, answers: result.questions.map(() => ""), feedback: result.questions.map(() => null), index: 0 });
       else { const feedback = [...state.feedback]; feedback[state.index] = result.feedback; commit({ ...state, feedback }); }
@@ -59,7 +58,6 @@ export function MaterialPractice({ material, onClose, onRead }: { material: Mate
     <header className="materials-heading"><div><h1>Teach it to Alfred.</h1><p className="practice-source"><BookOpen size={17} /> {material.name}</p></div><button className="text-button" onClick={onRead} disabled={Boolean(busy)}>View source</button></header>
     <p className="materials-note">Practice from your uploaded material. Questions and feedback are AI-generated, with source references to help you check them. When you request questions or feedback, this file and your answer are sent to Alfred’s AI service. Your practice stays saved in this browser.</p>
     {error && <p role="alert" className="notice error">{error}</p>}
-    {needsSignIn && <a className="primary-button" href={`/signin-with-chatgpt?return_to=${encodeURIComponent(`/materials?practice=${material.id}`)}`}>Sign in to practice</a>}
     {notice && <p role="status" className="notice">{notice}</p>}
     {!question && <div className="practice-setup"><label htmlFor="practice-focus">What would you like to practise? <span>(optional)</span></label><input id="practice-focus" value={focus} maxLength={500} onChange={event => setFocus(event.target.value)} placeholder="For example: compare the key ideas, or test my understanding of chapter 2" disabled={Boolean(busy)} /><button className="primary-button" onClick={() => void ask("generate")} disabled={!loaded || Boolean(busy)}><Sparkles size={18} />{busy ? "Reading your material…" : "Generate practice questions"}</button></div>}
     {question && <>

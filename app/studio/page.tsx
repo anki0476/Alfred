@@ -27,7 +27,7 @@ import { recordVoice, type AudioSegment } from "../../lib/voice";
 import { VoiceGesture, isVoiceShortcut } from "../../lib/voice-gesture";
 
 type Bootstrap = {
-  authenticated: boolean;
+  canPractice: boolean;
   configured: {
     openai: boolean;
     sarvam: boolean;
@@ -422,8 +422,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                 ? "Transcription needs retry"
                 : !bootstrap
                   ? "Opening your studio"
-                  : !bootstrap.authenticated
-                    ? "Sign in to speak with Alfred"
+                  : !bootstrap.canPractice
+                    ? "Opening your study studio"
                     : !bootstrap.configured.sarvam
                       ? "Voice connection needed"
                       : !session
@@ -539,24 +539,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
           {!bootstrap && !error && (
             <div className="notice">Opening your study studio…</div>
           )}
-          {bootstrap && !bootstrap.authenticated && (
-            <div className="notice">
-              <div>
-                <strong>Your learning, remembered.</strong>
-                <p>
-                  Sign in to keep your attempts and corrections across sessions.
-                </p>
-              </div>
-              <a
-                className="primary-button"
-                href="/signin-with-chatgpt?return_to=/studio"
-                target="_top"
-              >
-                Open my studio
-              </a>
-            </div>
-          )}
-          {bootstrap?.authenticated && !bootstrap.configured.openai && (
+          {bootstrap?.canPractice && !bootstrap.configured.openai && (
             <div className="notice">
               <div>
                 <strong>Connect your reasoning model</strong>
@@ -612,7 +595,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
               </button>
             </div>
           </section>
-          {!session && bootstrap?.authenticated && (
+          {!session && bootstrap?.canPractice && (
             <div className="start-row">
               <button
                 className="primary-button"
@@ -621,7 +604,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
               >
                 Start explaining
               </button>
-              <p>One question at a time. Your progress is saved.</p>
+              <p>One question at a time. Your progress is remembered in this browser.</p>
             </div>
           )}
           {session && (

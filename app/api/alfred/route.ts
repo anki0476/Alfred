@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { getChatGPTUser } from "../../chatgpt-auth";
+import { getLearningIdentity } from "../../../lib/learning-identity";
 import { AppError, interpret, chooseAction } from "../../../lib/providers";
 import { createSession, loadSession, saveSession } from "../../../lib/storage";
 import { evaluate, applyAssessment, correctFrom } from "../../../lib/learning";
@@ -27,9 +27,9 @@ const input = z
   })
   .strict();
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const user = await getChatGPTUser();
+    const user = await getLearningIdentity(request);
     const configured = {
       openai: Boolean(env.OPENAI_API_KEY?.trim()),
       sarvam: Boolean(env.SARVAM_API_KEY?.trim()),
@@ -37,10 +37,11 @@ export async function GET() {
       responsesModel: env.OPENAI_MODEL || "gpt-6-luna",
     };
     return reply({
-      authenticated: Boolean(user),
+      authenticated: user.signedIn,
+      canPractice: true,
       configured,
       pack,
-      session: user ? await loadSession(user.userId) : null,
+      session: await loadSession(user.userId),
     });
   } catch (error) {
     return failure(error);
@@ -54,10 +55,8 @@ export async function POST(request: Request) {
       request.headers.get("origin") !== new URL(request.url).origin
     )
       throw new AppError("Cross-origin request denied.", 403);
-    const user = await getChatGPTUser();
-    if (!user)
-      throw new AppError("Sign in to save your learning session.", 401);
-    if (Number(request.headers.get("content-length") || 0) > 20000)
+    const user = await getLearningIdentity(request);
+if (Number(request.headers.get("content-length") || 0) > 20000)
       throw new AppError("The request is too large.", 413);
     const body = input.parse(await request.json());
     if (body.operation === "start")
