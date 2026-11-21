@@ -540,7 +540,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             <span className="eyebrow">TEACH TO UNDERSTAND</span>
             <h1>Let’s hear your thinking.</h1>
             <p>Take your time. Explain it in your own words.</p>
-            <a className="material-studio-link" href="/materials">Practise with your uploaded materials →</a>
+            <a className="material-studio-link" href="/materials">Practice with your uploaded materials →</a>
             <div className="studio-mascot"><RetroComputer sound={false} faceOnly listening={recording} voiceLevel={level} /></div>
           </div>
           {!bootstrap && !error && (
