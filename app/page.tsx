@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   BookOpen,
   Mic,
@@ -21,6 +21,7 @@ import {
 import { pack, type Session, type Turn } from "../lib/pack";
 import { notebook } from "../lib/learning";
 import { recordVoice, type AudioSegment } from "../lib/voice";
+import { VoiceGesture, isVoiceShortcut } from "../lib/voice-gesture";
 
 type Bootstrap = {
   authenticated: boolean;
@@ -64,6 +65,22 @@ export default function Studio() {
   const [voiceReplies, setVoiceReplies] = useState(true);
   const [paused, setPaused] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [level, setLevel] = useState(0);
+  const [handsFree, setHandsFree] = useState(false);
+  const microphoneIntent = useRef(false);
+  const microphoneTransition = useRef(false);
+  const mounted = useRef(false);
+  const voiceActions = useRef<{ start: () => boolean; finish: () => void }>({
+    start: () => false,
+    finish: () => {},
+  });
+  const gesture = useRef<VoiceGesture | null>(null);
+  if (!gesture.current)
+    gesture.current = new VoiceGesture({
+      start: () => voiceActions.current.start(),
+      finish: () => voiceActions.current.finish(),
+      latch: setHandsFree,
+    });
   const stopRecording = useRef<null | (() => Promise<void>)>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const audioGeneration = useRef(0);
@@ -86,9 +103,14 @@ export default function Studio() {
     }
   }
   useEffect(() => {
+    mounted.current = true;
     void refresh();
     return () => {
+      mounted.current = false;
+      microphoneIntent.current = false;
+      gesture.current?.reset();
       void stopRecording.current?.();
+      audioGeneration.current++;
       audio.current?.pause();
     };
   }, []);
@@ -97,6 +119,44 @@ export default function Studio() {
     const timer = setInterval(() => setElapsed((value) => value + 1), 1000);
     return () => clearInterval(timer);
   }, [recording]);
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      if (isVoiceShortcut(event)) {
+        event.preventDefault();
+        if (!event.repeat) gesture.current?.press();
+      } else if (event.key === "Escape" && microphoneIntent.current) {
+        event.preventDefault();
+        gesture.current?.finish();
+      }
+    };
+    const up = (event: KeyboardEvent) => {
+      if (
+        [
+          "KeyZ",
+          "ControlLeft",
+          "ControlRight",
+          "ShiftLeft",
+          "ShiftRight",
+        ].includes(event.code)
+      )
+        gesture.current?.release();
+    };
+    // Browser shortcuts cannot observe key releases after focus leaves the tab.
+    const blur = () => gesture.current?.finish();
+    const hidden = () => {
+      if (document.hidden) blur();
+    };
+    window.addEventListener("keydown", down, true);
+    window.addEventListener("keyup", up, true);
+    window.addEventListener("blur", blur);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("keydown", down, true);
+      window.removeEventListener("keyup", up, true);
+      window.removeEventListener("blur", blur);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, []);
 
   function stopSpeech() {
     audioGeneration.current++;
@@ -236,38 +296,64 @@ export default function Studio() {
       );
     }
   }
-  async function toggleRecording() {
+  async function finishRecording() {
+    microphoneIntent.current = false;
+    const stop = stopRecording.current;
+    stopRecording.current = null;
+    if (!stop) return; // An outstanding permission request checks intent on return.
+    microphoneTransition.current = true;
+    setBusy("Finishing recording");
+    try {
+      await stop();
+    } catch (problem) {
+      setError(message(problem));
+    } finally {
+      microphoneTransition.current = false;
+      setRecording(false);
+      setLevel(0);
+      setBusy("");
+      void drainSegments();
+    }
+  }
+  async function startRecording() {
     stopSpeech();
     setError("");
-    if (recording) {
-      await stopRecording.current?.();
-      stopRecording.current = null;
-      setRecording(false);
-      void drainSegments();
-      return;
-    }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setError(
-        "Microphone access is unavailable here. Open Alfred on localhost or HTTPS, or type below.",
-      );
-      return;
-    }
+    microphoneTransition.current = true;
+    microphoneIntent.current = true;
     setBusy("Opening microphone");
     try {
       segments.current = [];
       recordingPrefix.current = text;
       setElapsed(0);
-      stopRecording.current = await recordVoice((blob) => {
-        segments.current.push({ blob, transcript: null });
-        void drainSegments();
-      });
+      const stop = await recordVoice(
+        (blob) => {
+          if (!mounted.current) return;
+          segments.current.push({ blob, transcript: null });
+          void drainSegments();
+        },
+        setLevel,
+        () => {
+          setError(
+            "Microphone disconnected. Your captured speech is being kept for review.",
+          );
+          gesture.current?.finish();
+        },
+      );
+      if (!mounted.current || !microphoneIntent.current) {
+        await stop();
+        return;
+      }
+      stopRecording.current = stop;
       setRecording(true);
     } catch {
+      microphoneIntent.current = false;
+      gesture.current?.reset();
       setError(
         "The microphone could not start. Check browser permission or type your explanation below.",
       );
     } finally {
-      setBusy("");
+      microphoneTransition.current = false;
+      if (mounted.current) setBusy("");
     }
   }
   const state = session?.state;
@@ -277,6 +363,48 @@ export default function Studio() {
   const entries = state ? notebook(state) : [];
   const currentPrompt = latest?.feedback || question.prompt;
   const disabled = Boolean(busy) || paused;
+  const canRecord = Boolean(
+    session &&
+    bootstrap?.configured.sarvam &&
+    state?.phase !== "complete" &&
+    !draft &&
+    !disabled &&
+    !transcribing &&
+    !audioPending,
+  );
+  voiceActions.current = {
+    start: () => {
+      if (microphoneTransition.current || !canRecord) return false;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setError(
+          "Microphone access is unavailable here. Open Alfred on HTTPS, or type your explanation.",
+        );
+        return false;
+      }
+      void startRecording();
+      return true;
+    },
+    finish: () => {
+      void finishRecording();
+    },
+  };
+  const voiceActive = recording || transcribing || speaking || Boolean(busy);
+  const voiceLabel = recording
+    ? handsFree
+      ? "Listening hands-free"
+      : "Listening to you"
+    : transcribing
+      ? "Transcribing your words"
+      : busy ||
+        (speaking
+          ? "Alfred is speaking"
+          : paused
+            ? "Session paused"
+            : draft
+              ? "Check your explanation"
+              : audioPending
+                ? "Transcription needs retry"
+                : "Ready when you are");
   const status = paused
     ? "Paused"
     : recording
@@ -330,7 +458,58 @@ export default function Studio() {
           </button>
         </div>
       </aside>
-      <main className="main">
+      <main className={`main ${session ? "has-voice-notch" : ""}`}>
+        {session && (
+          <div className="voice-notch-dock">
+            <div
+              className={`voice-notch ${recording ? "is-listening" : ""} ${voiceActive ? "is-active" : ""}`}
+              style={{ "--voice-level": level } as CSSProperties}
+            >
+              <span className="notch-avatar" aria-hidden="true">
+                a
+              </span>
+              <span className="notch-label" role="status">
+                {voiceLabel}
+              </span>
+              {recording ? (
+                <>
+                  <span className="voice-wave" aria-hidden="true">
+                    {[0.4, 0.75, 1, 0.6, 0.9].map((scale, i) => (
+                      <i
+                        key={i}
+                        style={{ height: `${4 + level * 24 * scale}px` }}
+                      />
+                    ))}
+                  </span>
+                  <span className="notch-timer">
+                    {Math.floor(elapsed / 60)}:
+                    {String(elapsed % 60).padStart(2, "0")}
+                  </span>
+                  <button
+                    className="notch-action"
+                    onClick={() => gesture.current?.finish()}
+                    aria-label="Finish listening"
+                  >
+                    <Check size={15} /> Done
+                  </button>
+                </>
+              ) : speaking ? (
+                <button className="notch-action" onClick={stopSpeech}>
+                  <Square size={13} /> Stop
+                </button>
+              ) : (
+                <button
+                  className="notch-action"
+                  disabled={!canRecord}
+                  onClick={() => gesture.current?.toggleHandsFree()}
+                  aria-label="Start hands-free microphone"
+                >
+                  <Mic size={17} />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <header className="topbar">
           <div>
             <span className="breadcrumb">Study studio</span>
@@ -527,7 +706,10 @@ export default function Studio() {
                   </div>
                 </section>
               ) : (
-                <section className="composer-card">
+                <section
+                  className={`composer-card ${recording ? "voice-listening" : ""}`}
+                  style={{ "--voice-level": level } as CSSProperties}
+                >
                   <div className="composer-heading">
                     <span className="small-label">YOUR EXPLANATION</span>
                     <span
@@ -572,15 +754,14 @@ export default function Studio() {
                     <div className="voice-actions">
                       <button
                         className={`mic-button ${recording ? "recording" : ""}`}
-                        onClick={toggleRecording}
-                        disabled={
-                          disabled ||
-                          Boolean(draft) ||
-                          (!recording && (transcribing || audioPending)) ||
-                          !bootstrap?.configured.sarvam
-                        }
+                        onClick={() => gesture.current?.toggleHandsFree()}
+                        disabled={!recording && !canRecord}
+                        aria-pressed={recording}
+                        aria-keyshortcuts="Control+Shift+Z"
                         aria-label={
-                          recording ? "Finish recording" : "Start microphone"
+                          recording
+                            ? "Finish recording"
+                            : "Start hands-free microphone"
                         }
                       >
                         {recording ? (
@@ -592,7 +773,7 @@ export default function Studio() {
                       <span>
                         {recording
                           ? "Finish when you’re ready"
-                          : "Speak or type"}
+                          : "Speak hands-free"}
                       </span>
                     </div>
                     <button
@@ -609,6 +790,15 @@ export default function Studio() {
                     >
                       Review my explanation
                     </button>
+                  </div>
+                  <div className="voice-shortcut-help">
+                    <span>
+                      Hold <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> to
+                      speak. Release to finish.
+                    </span>
+                    <span>
+                      Double-tap for hands-free. Keep this tab focused.
+                    </span>
                   </div>
                   <div className="composer-note">
                     {recording

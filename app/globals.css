@@ -70,6 +70,147 @@ input {
   min-height: 100vh;
   display: flex;
 }
+.has-voice-notch {
+  padding-top: 76px;
+}
+.voice-notch-dock {
+  position: fixed;
+  top: 0;
+  left: 246px;
+  right: 0;
+  height: 76px;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10px 16px;
+  background: linear-gradient(var(--background) 65%, transparent);
+  pointer-events: none;
+}
+.voice-notch {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  max-width: 100%;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid #b2a2df55;
+  border-radius: 30px;
+  color: #f0edf9;
+  background: #252735;
+  box-shadow: 0 6px 20px #25273518;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.voice-notch.is-active {
+  border-color: #b2a2df;
+}
+.voice-notch.is-listening {
+  box-shadow:
+    0 0 calc(12px + var(--voice-level) * 30px) #a294db70,
+    0 6px 20px #25273520;
+}
+.notch-avatar {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #b2a2df;
+  color: #252735;
+  font:
+    italic 30px/1 "Instrument Serif",
+    serif;
+  padding-bottom: 4px;
+}
+.notch-label {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.notch-timer {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #d8d0ef;
+}
+.notch-action {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #b2a2df22;
+  color: #f0edf9;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.notch-action:hover {
+  background: #b2a2df44;
+}
+.voice-wave {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.voice-wave i {
+  display: block;
+  width: 3px;
+  border-radius: 3px;
+  background: #c6b7f3;
+  transition: height 60ms linear;
+}
+.composer-card.voice-listening {
+  border-color: #aa9be0;
+  box-shadow: 0 0 calc(8px + var(--voice-level) * 18px) #aa9be033;
+}
+.voice-shortcut-help {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.voice-shortcut-help kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--background);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+@media (max-width: 1050px) and (min-width: 761px) {
+  .voice-notch-dock {
+    left: 210px;
+  }
+}
+@media (max-width: 760px) {
+  .voice-notch-dock {
+    left: 0;
+  }
+}
+@media (max-width: 420px) {
+  .voice-notch {
+    gap: 8px;
+  }
+  .notch-timer {
+    display: none;
+  }
+  .voice-wave {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-notch,
+  .voice-wave i,
+  .composer-card {
+    transition: none;
+  }
+}
 .rail {
   width: 246px;
   background: #252735;

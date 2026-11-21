@@ -23,7 +23,22 @@ The app saves each confirmed attempt in D1. Requests use optimistic version chec
 - English and Hinglish input. Spoken teaching feedback is currently English.
 - Continuous recording is sent as independent 20-second WAV segments. Alfred waits for the learner to finish. Failed segments can be retried in the same tab. Raw recordings are not stored in the database.
 
+## Voice controls
+
+The voice interaction is adapted from [SceneSense](https://github.com/anki0476/SceneSense), particularly its VoicePanel and overlay. Alfred retains its DM Sans / Instrument Serif typography and lavender / charcoal palette, with an audio-reactive top notch and transcript border driven by microphone RMS amplitude.
+
+- Hold Ctrl+Shift+Z to speak, then release to finish (350 ms double-tap window).
+- Double-tap the chord for hands-free capture. Double-tap again, click Done, or press Escape to finish.
+- The microphone button starts or finishes hands-free capture, including on touch devices.
+- The shortcut works while Alfred's browser tab is focused. Leaving the tab finishes capture, including an outstanding microphone request. A desktop-wide shortcut or always-on-top OS overlay is not included in this hosted app.
+- Finish only transcribes; it does not submit an assessment. Review the transcript, choose Review my explanation, and confirm the interpretation.
+- The notch shows listening, transcription, reasoning, playback and paused states. Stop interrupts spoken replies. Reduced-motion preferences disable visual transitions.
+
+Physical microphone, browser shortcut delivery and responsive visual checks should be verified in the target browser after deployment.
+
 ## Verification
+
+- `node node_modules/tsx/dist/cli.mjs --test tests/voice-gesture.test.ts` checks hold-to-talk, double-tap latching, repeated presses, blocked starts, focus-loss completion and shortcut matching.
 
 - `node node_modules/tsx/dist/cli.mjs --test tests/core.test.ts` checks exact arithmetic, scope rejection, learning transitions and correction invalidation.
 - `node scripts/check-providers.mjs` performs small, billed live provider checks using local keys, including a synthetic TTS-to-STT round trip.
