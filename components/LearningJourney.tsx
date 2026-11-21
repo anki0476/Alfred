@@ -1,4 +1,5 @@
 "use client";
+import {RetroComputer} from "./landing/RetroComputer";
 import {WorkspaceHeader} from "./WorkspaceHeader";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -142,11 +143,11 @@ export default function LearningJourney() {
   }
   return (
     <div className="app-shell"><WorkspaceHeader active="/learn"/><main className="learning-shell">
-      <header className="learning-heading">
+      <header className="learning-heading learning-heading-with-mascot"><div className="learning-heading-copy">
         <span className="eyebrow">EXPLAIN · CHECK · REVISIT</span>
         <h1>Your understanding, connected.</h1>
         <p>{syllabus.title}</p>
-        <p className="learning-muted">{syllabus.scope}</p>
+        <p className="learning-muted">{syllabus.scope}</p></div><div className="studio-mascot learning-mascot"><RetroComputer sound={false} faceOnly /></div>
       </header>
       {error && (
         <div role="alert" className="learning-error">
@@ -517,3 +518,4 @@ export default function LearningJourney() {
     </main></div>
   );
 }
+
