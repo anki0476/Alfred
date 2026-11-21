@@ -1,4 +1,5 @@
 "use client";
+import {ConceptMap} from "./ConceptMap";
 import {RetroComputer} from "./landing/RetroComputer";
 import {WorkspaceHeader} from "./WorkspaceHeader";
 import { useEffect, useRef, useState } from "react";
@@ -19,12 +20,6 @@ type Data = {
   };
   memory: { at: string; quote: string; outcome: string; feedback: string }[];
 };
-const graphDepth:Record<string,number>={};
-function depth(id:string):number {if(graphDepth[id]!==undefined)return graphDepth[id];const c=syllabus.concepts.find(c=>c.id===id)!;return graphDepth[id]=c.prerequisites.length?1+Math.max(...c.prerequisites.map(depth)):0;}
-const graphRows:Record<number,number>={};
-const graphNodes=syllabus.concepts.map((c,i)=>{const d=depth(c.id),row=graphRows[d]||0;graphRows[d]=row+1;return {...c,number:i+1,x:45+d*110,y:30+row*52};});
-const graphHeight=Math.max(...graphNodes.map(n=>n.y))+30;
-const graphWidth=Math.max(...graphNodes.map(n=>n.x))+55;
 export default function LearningJourney() {
   const [data, setData] = useState<Data | null>(null),
     [answer, setAnswer] = useState(""),
@@ -183,17 +178,7 @@ export default function LearningJourney() {
               Three successful explanations are needed for “demonstrated
               repeatedly”.
             </p>
-            <div
-              className="learning-graph"
-              role="img"
-              aria-label="Full CBSE Class 10 Maths prerequisite graph. Numbered nodes match the concept cards below; solid nodes have AI-guided text practice and outlined nodes are mapped only."
-            >
-              <svg viewBox={`0 0 ${graphWidth} ${graphHeight}`}>
-                <defs><marker id="graph-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="currentColor"/></marker></defs>
-                <g stroke="currentColor" fill="none" opacity="0.3" markerEnd="url(#graph-arrow)">{graphNodes.flatMap(node=>node.prerequisites.map(id=>{const from=graphNodes.find(n=>n.id===id)!;return <path key={id+node.id} d={`M${from.x+16} ${from.y}L${node.x-18} ${node.y}`}/>;}))}</g>
-                {graphNodes.map(node=><g key={node.id}><title>{node.number}. {node.name}: {node.supported?"AI-guided text practice":"not supported"}. Prerequisites: {node.prerequisites.map(id=>syllabus.concepts.find(c=>c.id===id)!.name).join(", ")||"none in this map"}</title><circle cx={node.x} cy={node.y} r="16" fill={node.supported?"var(--accent)":"var(--background)"} stroke="currentColor"/><text x={node.x} y={node.y+5} textAnchor="middle" fontSize="13" fill={node.supported?"white":"currentColor"}>{node.number}</text></g>)}
-              </svg>
-            </div>
+            <ConceptMap concepts={syllabus.concepts} />
             <div className="concept-grid">
               {syllabus.concepts.map((c) => {
                 const m = s!.mastery[c.id as keyof Learning["mastery"]];
