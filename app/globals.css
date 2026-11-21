@@ -1238,3 +1238,5 @@ textarea:focus {
 html{scroll-behavior:smooth} :where(.side-panel,.material-view,.reader-viewport){scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html,html:has(.alfred-experience),.side-panel,.material-view,.reader-viewport{scroll-behavior:auto!important}}
 
 .workspace-tools{display:flex;align-items:center;gap:10px;justify-self:end}.workspace-tools a:focus-visible{outline:2px solid #4655ed;outline-offset:3px}@media(max-width:1200px){.workspace-tools{grid-column:2;grid-row:1}}
+
+.studio-answer-options{border:0;padding:0;margin:24px 0;display:grid;gap:10px;text-align:left}.studio-answer-options legend{font-size:14px;color:var(--muted);margin-bottom:12px}.studio-answer-option{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line,#dedfea);border-radius:12px;cursor:pointer;font:inherit}.studio-answer-option:has(input:checked){border-color:var(--accent,#4655ed);background:rgba(100,110,220,.08)}.studio-answer-option input{accent-color:var(--accent,#4655ed);flex-shrink:0}.studio-answer-option span{overflow-wrap:anywhere}.studio-answer-option:focus-within{outline:2px solid var(--accent,#4655ed);outline-offset:2px}

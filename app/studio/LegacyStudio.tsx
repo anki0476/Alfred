@@ -228,7 +228,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     if(unified){
 
       const body:Record<string,unknown>={operation:operation==='start'||operation==='revise'?'next':operation,version:learning?.version||0};
-      if(operation==='interpret')Object.assign(body,{explanation:extra.transcript,requestId:extra.requestId});
+      if(operation==='interpret')Object.assign(body,{explanation:extra.transcript,requestId:extra.requestId,...(selectedAnswer?{answer:selectedAnswer}:{})});
       if(operation==='confirm')body.requestId=extra.requestId;
       if(operation==='correct')body.attemptId=extra.turnId;
       const row=await api<{version:number;state:Learning}>("/api/learning",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -270,9 +270,10 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
   }
   async function interpret() {
     stopSpeech();
-    if (lastInput.current !== text || !requestId.current) {
+    const interpretationKey=JSON.stringify([text,selectedAnswer]);
+    if (lastInput.current !== interpretationKey || !requestId.current) {
       requestId.current = crypto.randomUUID();
-      lastInput.current = text;
+      lastInput.current = interpretationKey;
     }
     await perform("Reading your explanation", async () => {
       await mutate("interpret", {
@@ -589,7 +590,10 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
               {question.display}
             </h2>
             <p>{question.prompt}</p>
-            {unified && currentQuestion?.options.length ? <ol aria-label="Answer choices">{currentQuestion.options.map(option=><li key={option}>{option}</li>)}</ol> : null}
+            {unified && currentQuestion?.options.length ? <fieldset className="studio-answer-options" disabled={disabled || !!draft || !learning?.state.current}>
+              <legend>Choose an answer, then explain your reasoning</legend>
+              {currentQuestion.options.map(option=><label className="studio-answer-option" key={option}><input type="radio" name="studio-answer" value={option} checked={selectedAnswer===option} onChange={()=>{setSelectedAnswer(option);requestId.current=null;}}/><span>{option}</span></label>)}
+            </fieldset> : null}
             <div className="question-footer">
               <span>
                 <ShieldCheck size={16} /> Source-reviewed practice
