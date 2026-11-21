@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { BooksShowcase } from "../../components/ui/books-showcase";
 import {
   BookOpen,
   Mic,
@@ -361,6 +362,11 @@ export default function Studio() {
   const draft = state?.draft;
   const latest = state?.turns.at(-1);
   const entries = state ? notebook(state) : [];
+  const notebookBooks = useMemo(() => (state ? notebook(state) : []).map((turn, index) => ({
+    id: turn.id, title: `Algebra · ${index + 1}`, author: "Your mistake notebook", year: "Alfred", stars: 0,
+    desc: turn.feedback, chapters: [pack.questions[turn.questionIndex].display, turn.transcript],
+    spineBg: "#263f34", spineInk: "#f5f2e8", backBg: "#e8e7da",
+  })), [state]);
   const currentPrompt = latest?.feedback || question.prompt;
   const disabled = Boolean(busy) || paused;
   const canRecord = Boolean(
@@ -982,7 +988,7 @@ export default function Studio() {
       {panel && (
         <div className="panel-backdrop" onClick={() => setPanel(null)}>
           <aside
-            className="side-panel"
+            className={`side-panel${panel === "notebook" ? " notebook-panel" : ""}`}
             aria-label={panel}
             role="dialog"
             aria-modal="true"
@@ -1035,6 +1041,7 @@ export default function Studio() {
             )}
             {panel === "notebook" && (
               <>
+                {notebookBooks.length > 0 && <BooksShowcase books={notebookBooks} heroTitle="Notebooks" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) document.getElementById(`entry-${book.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} />}
                 <p className="panel-intro">
                   Your original reasoning, the questions it raised, and the
                   evidence from later attempts.
@@ -1050,7 +1057,7 @@ export default function Studio() {
                   </div>
                 ) : (
                   entries.map((turn) => (
-                    <article className="notebook-entry" key={turn.id}>
+                    <article className="notebook-entry" id={`entry-${turn.id}`} key={turn.id}>
                       <span className="entry-status">
                         {labels[turn.evidenceStatus]}
                       </span>

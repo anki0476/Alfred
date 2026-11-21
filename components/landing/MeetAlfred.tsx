@@ -70,7 +70,7 @@ export function MeetAlfred({ onClose }: { onClose: () => void }) {
       </div>
       <div className="alfred-meet-actions">
         <button disabled={chapter === 0} onClick={() => setChapter(n => n - 1)}>Back</button>
-        <button aria-disabled={complete} onClick={() => setCount(current.text.length)}>{complete ? "Text complete" : "Skip typing"}</button>
+        {!complete && <button onClick={() => setCount(current.text.length)}>Skip typing</button>}
         {chapter < chapters.length - 1 ? <button className="alfred-meet-next" onClick={() => setChapter(n => n + 1)}>Next chapter</button> : <a className="alfred-meet-next" href="/studio">Start learning</a>}
       </div>
     </article>
