@@ -110,3 +110,4 @@ html:has(.alfred-experience){scroll-behavior:smooth}
 @media(max-width:700px){.alfred-how{grid-template-columns:1fr;padding:65px 24px;gap:35px}}
 @media(prefers-reduced-motion:reduce){html:has(.alfred-experience){scroll-behavior:auto}}
 .alfred-how{padding-bottom:48px}.alfred-faq{padding-top:55px}@media(max-width:700px){.alfred-how{padding-bottom:32px}.alfred-faq{padding-top:36px}}
+
