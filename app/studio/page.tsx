@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { MaterialsLibrary } from "../../components/MaterialsLibrary";
 import { RetroComputer } from "../../components/landing/RetroComputer";
+import { GeneralSettings } from "../../components/GeneralSettings";
 import { Appearance } from "../../components/Appearance";
 import { VoiceOrb } from "../../components/VoiceOrb";
 import { NotebookReader } from "../../components/NotebookReader";
@@ -72,7 +73,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
   const [error, setError] = useState("");
   const [readerOpen, setReaderOpen] = useState(false);
   const [readerStart, setReaderStart] = useState(0);
-  const [settingsTab, setSettingsTab] = useState("connections");
+  const [settingsTab, setSettingsTab] = useState("general");
   const [panel, setPanel] = useState<Panel>(null);
   const [recording, setRecording] = useState(false);
   const [openingMicrophone, setOpeningMicrophone] = useState(false);
@@ -1015,8 +1016,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             )}
             {panel === "settings" && (
               <>
-                <nav className="settings-tabs" aria-label="Settings sections"><button aria-pressed={settingsTab === "connections"} onClick={() => setSettingsTab("connections")}>Connections</button><button aria-pressed={settingsTab === "appearance"} onClick={() => setSettingsTab("appearance")}>Appearance</button></nav>
-                {settingsTab === "appearance" ? <Appearance /> : <>
+                <nav className="settings-tabs" aria-label="Settings sections"><button aria-pressed={settingsTab === "general"} onClick={() => setSettingsTab("general")}>General</button><button aria-pressed={settingsTab === "connections"} onClick={() => setSettingsTab("connections")}>Connections</button><button aria-pressed={settingsTab === "appearance"} onClick={() => setSettingsTab("appearance")}>Appearance</button></nav>
+                {settingsTab === "general" ? <GeneralSettings /> : settingsTab === "appearance" ? <Appearance /> : <>
                 <p className="panel-intro">
                   Provider keys are read by the server. Audio is sent to Sarvam
                   for transcription; confirmed learning evidence is saved in

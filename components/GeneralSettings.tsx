@@ -1,0 +1,5 @@
+"use client";
+import {useEffect,useState} from 'react';
+import {MusicPreference} from './GlobalMusic';
+function SoundToggle({group,label}:{group:'buttons'|'notch';label:string}){const [enabled,setEnabled]=useState(true);useEffect(()=>{const sync=()=>{try{setEnabled(localStorage.getItem(`alfred-sound-${group}`)!=='false')}catch{}};sync();window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[group]);return <label className="theme-choice"><span>{label}</span><button role="switch" aria-label={label} aria-checked={enabled} className="theme-switch" data-voice-cue onClick={()=>{const next=!enabled;setEnabled(next);try{localStorage.setItem(`alfred-sound-${group}`,String(next))}catch{}}}><span/></button></label>}
+export function GeneralSettings(){return <section className="appearance-options"><h3>General</h3><p>Choose which sounds and music controls you want to use.</p><SoundToggle group="buttons" label="Click sound effects"/><SoundToggle group="notch" label="Notch sound effects"/><MusicPreference/><small>Preferences are saved on this device.</small></section>}

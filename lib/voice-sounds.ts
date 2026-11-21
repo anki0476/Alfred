@@ -4,10 +4,13 @@ let context:AudioContext|undefined,lastDone=0;
 export function voiceSound(kind:'start'|'end'|'done'|'tap'){
  try{
   const group=kind==='tap'?'buttons':'notch';
+  const enabled=()=>{try{return localStorage.getItem(`alfred-sound-${group}`)!=='false'}catch{return true}};
+  if(!enabled())return;
 
   if(kind==='done'){if(Date.now()-lastDone<700)return;lastDone=Date.now();}
   context??=new AudioContext();const audio=context;
   void audio.resume().then(()=>{
+   if(!enabled())return;
  
    const at=audio.currentTime;
    const notes=kind==='tap'?[[250,180,0,.045]]:kind==='start'?[[520,780,0,.075]]:kind==='end'?[[420,300,0,.045]]:[[660,660,0,.09],[880,880,.10,.12],[1100,1100,.23,.18]];
