@@ -10,7 +10,7 @@ type ClickBurst = {
 
 const BURST_LINES = [0, 1, 2, 3];
 const BURST_PARTICLES = [0, 1, 2, 3, 4, 5, 6, 7];
-const CURSOR_STORAGE_KEY = 'alfred.cursor-skin.v1';
+const CURSOR_STORAGE_KEY = 'alfred.cursor-animation.v1';
 const CURSOR_CHANGE_EVENT = 'alfred:cursor-change';
 
 function readCursorPreference() {
@@ -35,11 +35,13 @@ function subscribeToCursorPreference(onStoreChange: () => void) {
 
 export default function GlobalInteractionEffects() {
   const cursorEnabled = useSyncExternalStore(subscribeToCursorPreference, readCursorPreference, () => true);
+  useEffect(() => { const sync=()=>{let enabled=true;try{enabled=localStorage.getItem("alfred.cursor-skin.v1")!=="off"}catch{}document.documentElement.classList.toggle("alfred-cursor-skin",enabled)};sync();window.addEventListener("storage",sync);window.addEventListener(CURSOR_CHANGE_EVENT,sync);return()=>{window.removeEventListener("storage",sync);window.removeEventListener(CURSOR_CHANGE_EVENT,sync);document.documentElement.classList.remove("alfred-cursor-skin")}},[]);
   const [bursts, setBursts] = useState<ClickBurst[]>([]);
   const nextId = useRef(0);
   const timeoutIds = useRef<Set<number>>(new Set());
 
   useEffect(() => {
+    setBursts([]);
     const activeTimeoutIds = timeoutIds.current;
     const canUseCursor = window.matchMedia('(pointer: fine)').matches;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
