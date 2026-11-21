@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { NotebookReader } from "../../components/NotebookReader";
 import { BooksShowcase } from "../../components/ui/books-showcase";
 import {
   BookOpen,
@@ -64,6 +65,8 @@ export default function Studio({ notebookPage = false }: { notebookPage?: boolea
   const [text, setText] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [readerOpen, setReaderOpen] = useState(false);
+  const [readerStart, setReaderStart] = useState(0);
   const [panel, setPanel] = useState<Panel>(null);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -435,66 +438,10 @@ export default function Studio({ notebookPage = false }: { notebookPage?: boolea
         ? "Transcribing"
         : busy || (speaking ? "Speaking" : "Your turn");
 
-  const notebookContent = (
-              <>
-                <BooksShowcase books={notebookBooks.length ? notebookBooks : emptyNotebookBooks} heroTitle="Notebooks" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) document.getElementById(`entry-${book.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} />
-                <p className="panel-intro">
-                  Your original reasoning, the questions it raised, and the
-                  evidence from later attempts.
-                </p>
-                {entries.length === 0 ? (
-                  <div className="empty-notebook">
-                    <NotebookPen size={36} />
-                    <h3>Room for new understanding.</h3>
-                    <p>
-                      Confirmed mistakes and reasoning that needs another look
-                      will appear here as you practice.
-                    </p>
-                  </div>
-                ) : (
-                  entries.map((turn) => (
-                    <article className="notebook-entry" id={`entry-${turn.id}`} key={turn.id}>
-                      <span className="entry-status">
-                        {labels[turn.evidenceStatus]}
-                      </span>
-                      <h3>{pack.questions[turn.questionIndex].display}</h3>
-                      <blockquote>{turn.transcript}</blockquote>
-                      <p>{turn.feedback}</p>
-                      <div className="entry-sources">
-                        {turn.sourceIds.map((id) => (
-                          <button
-                            key={id}
-                            className="source-chip"
-                            onClick={() => setPanel("sources")}
-                          >
-                            {id}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        className="text-button"
-                        disabled={Boolean(busy) || recording || transcribing}
-                        onClick={() => correct(turn)}
-                      >
-                        Correct this transcript
-                      </button>
-                    </article>
-                  ))
-                )}
-                {state?.phase === "complete" && (
-                  <div className="scope-note">
-                    Next review:{" "}
-                    {new Date(
-                      Date.parse(state.turns.at(-1)!.createdAt) + 86400000,
-                    ).toLocaleDateString(undefined, {
-                      day: "numeric",
-                      month: "long",
-                    })}
-                    . Based on this session’s completed application.
-                  </div>
-                )}
-              </>
-  );
+  const notebookContent = readerOpen ? <NotebookReader entries={entries} initialPage={readerStart} onClose={() => setReaderOpen(false)} /> : <>
+    <BooksShowcase books={notebookBooks.length ? notebookBooks : emptyNotebookBooks} heroTitle="Notebooks" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) { const index = entries.findIndex(turn => turn.id === book.id); setReaderStart(index < 0 ? 0 : index * 2 + 1); setReaderOpen(true); } }} />
+    <button className="text-button" onClick={() => { setReaderStart(0); setReaderOpen(true); }}>Open mistake notebook · {entries.length} saved entries</button>
+  </>;
   return (
     <div className="app-shell">
       <aside className="rail">

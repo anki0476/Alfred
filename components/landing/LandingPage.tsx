@@ -11,7 +11,7 @@ import "./landing.css";
 export default function LandingPage() {
   const [meetPose, setMeetPose] = useState({ x: 0, y: 0, height: 850 });
   const [meeting, setMeeting] = useState(false);
-  const [sound, setSound] = useState(false);
+  const sound = false;
   const [intro, setIntro] = useState(0);
   const [panel, setPanel] = useState<"how" | "about" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,7 +31,6 @@ export default function LandingPage() {
         <button onClick={() => setPanel("how")}>How it works</button>
         <button onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); const scene = document.querySelector(".alfred-centerpiece")!.getBoundingClientRect(); const hero = document.querySelector(".alfred-landing")!.getBoundingClientRect(); const mobile = window.innerWidth <= 760; setMeetPose({x: window.innerWidth * (mobile ? .5 : .28) - (scene.left + scene.width / 2), y: window.innerHeight * (mobile ? .21 : .48) - (scene.top + scene.height / 2), height: hero.height}); setMeeting(true); }}>Meet Alfred</button>
         <a href="#faq">FAQ</a>
-        <a href="/studio" className="alfred-nav-study">Study studio <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
@@ -51,10 +50,7 @@ export default function LandingPage() {
       <div className="alfred-meta"><span className="alfred-eyebrow">The approach</span><p>Explain it in your own words.<br/>Find the gaps, together.</p></div>
       <div className="alfred-meta"><span className="alfred-eyebrow">On the desk</span><p>Algebra, a fresh perspective<br/>& a very curious computer.</p></div>
       <div className="alfred-meta alfred-footer-sign"><span className="alfred-eyebrow">Made for understanding</span><p>Small steps. Real lightbulb moments.</p></div>
-      <div className="alfred-controls">
-        <button onClick={() => setIntro(n => n + 1)}>Replay hello <span aria-hidden="true">↺</span></button>
-        <button aria-pressed={sound} onClick={() => setSound(v => !v)} aria-label={sound ? "Mute keyboard sounds" : "Enable keyboard sounds"}><span className="alfred-sound-bars" aria-hidden="true"><i/><i/><i/><i/></span> Sound {sound ? "on" : "off"}</button>
-      </div>
+
     </footer>
 
     <dialog ref={dialog} className="alfred-dialog" aria-labelledby="alfred-dialog-title" onCancel={() => setPanel(null)} onClose={() => setPanel(null)} onClick={e => { if (e.target === dialog.current) setPanel(null); }}>

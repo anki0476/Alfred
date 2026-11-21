@@ -1,0 +1,41 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { pack, type Turn } from "../lib/pack";
+
+export function NotebookReader({ entries, initialPage, onClose }: { entries: Turn[]; initialPage: number; onClose: () => void }) {
+  const total = Math.max(2, entries.length * 2 + 1);
+  const [page, setPage] = useState(Math.min(initialPage, total - 1));
+  const [direction, setDirection] = useState("next");
+  const [zoom, setZoom] = useState(100);
+  const paper = useRef<HTMLDivElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => { close.current?.focus(); }, []);
+  const go = (next: number) => { setDirection(next > page ? "next" : "previous"); setPage(Math.max(0, Math.min(total - 1, next))); };
+  useEffect(() => { paper.current?.scrollTo(0, 0); }, [page]);
+  const entry = page > 0 ? entries[Math.floor((page - 1) / 2)] : null;
+  const reflection = page > 0 && page % 2 === 0;
+  return <section className="notebook-reader" aria-label="Mistake notebook reader" onKeyDown={event => {
+    if ((event.target as HTMLElement).matches("input,select,textarea")) return;
+    if (event.key === "ArrowRight") { event.preventDefault(); go(page + 1); }
+    if (event.key === "ArrowLeft") { event.preventDefault(); go(page - 1); }
+    if (event.key === "Escape") onClose();
+  }}>
+    <header className="reader-toolbar">
+      <button ref={close} onClick={onClose}>← Close notebook</button>
+      <span aria-live="polite">Page {page + 1} of {total}</span>
+      <label>Zoom <select value={zoom} onChange={event => setZoom(Number(event.target.value))}>{[75,100,125,150].map(value => <option key={value} value={value}>{value}%</option>)}</select></label>
+    </header>
+    <div className="reader-scroll" ref={paper}>
+      <article key={page} className={`reader-paper turn-${direction}`} style={{ width: `${zoom * 6.4}px` }}>
+        {page === 0 ? <img className="reader-cover" src="/images/mistake-notebook-cover.png" alt="Mistake Notebook — Alfred" /> : entry ? <div className="reader-page-content">
+          <span className="eyebrow">ENTRY {Math.floor((page - 1) / 2) + 1} · {reflection ? "REFLECT & REVISIT" : "MY ORIGINAL THINKING"}</span>
+          <h1>{pack.questions[entry.questionIndex].display}</h1>
+          <p className="reader-date">{new Date(entry.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
+          {reflection ? <><h2>What to revisit</h2><p>{entry.feedback}</p>{entry.sourceIds.map(id => { const source = pack.sources.find(s => s.id === id); return source ? <aside key={id}><h3>{source.title}</h3><p>{source.text}</p></aside> : null; })}</> : <><h2>In my own words</h2><blockquote>{entry.transcript}</blockquote><p className="reader-footnote">Turn the page to revisit the feedback and supporting study notes.</p></>}
+        </div> : <div className="reader-page-content"><span className="eyebrow">A FRESH PAGE</span><h1>Room for new understanding.</h1><p>No mistakes saved yet. Your original explanations and the feedback they raised will fill these pages as you practice.</p><a href="/studio">Go to study studio →</a></div>}
+        <footer className="reader-folio">alfred. <span>{page + 1}</span></footer>
+      </article>
+    </div>
+    <nav className="reader-pagination" aria-label="Notebook pages"><button disabled={page === 0} onClick={() => go(page - 1)}>← Previous page</button><label>Go to page <select value={page} onChange={event => go(Number(event.target.value))}>{Array.from({length:total},(_,i) => <option key={i} value={i}>{i + 1}</option>)}</select></label><button disabled={page === total - 1} onClick={() => go(page + 1)}>Next page →</button></nav>
+  </section>;
+}
