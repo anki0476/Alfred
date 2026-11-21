@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   Pause,
 } from "lucide-react";
+import type {Learning,Question} from "../../lib/adaptive";
 import { pack, type Session, type Turn } from "../../lib/pack";
 import { notebook } from "../../lib/learning";
 import { recordVoice, type AudioSegment } from "../../lib/voice";
@@ -67,6 +68,9 @@ const labels: Record<string, string> = {
 };
 
 export default function Studio({ notebookPage = false, materialsPage = false }: { notebookPage?: boolean; materialsPage?: boolean }) {
+  const [learning,setLearning]=useState<{version:number;state:Learning}|null>(null);
+  const [selectedAnswer,setSelectedAnswer]=useState("");
+  const unified=!materialsPage && !notebookPage;
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [text, setText] = useState("");
@@ -110,12 +114,19 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
   const lastInput = useRef("");
   const composer = useRef<HTMLTextAreaElement | null>(null);
 
+  function adopt(row:{version:number;state:Learning}) {
+    setLearning(row); const a=row.state;
+    const interpretation={summary:a.draft?.evidence.summary||"",steps:[],solutions:[],solutionQuote:"",complete:false,method:"other" as const,methodQuote:"",zeroCase:"not_discussed" as const,zeroQuote:"",ambiguous:a.draft?.evidence.reason==="unclear",clarification:"Explain this step more clearly before assessment."};
+    const turns:Turn[]=a.attempts.map(t=>({id:t.id,transcript:t.explanation,interpretation:{...interpretation,summary:t.evidence.summary},questionIndex:0,phase:"explain",feedback:t.feedback,action:t.action as Turn['action'],evidenceStatus:t.outcome,verification:{status:"Reasoning assessed against verified question",expected:[],proposed:[],missing:[],extra:[],steps:[],complete:false,lostZero:false},decision:{suggested:t.action,applied:t.action as Turn['action'],confidence:null},sourceIds:[],createdAt:t.at}));
+    const mapped:Session={id:"shared-learning",version:row.version,state:{questionIndex:0,phase:a.current?"explain":"complete",draft:a.draft?{id:a.draft.id,transcript:a.draft.explanation,interpretation}:null,turns}};
+    setSession(!a.current&&!a.attempts.length?null:mapped);if(a.draft){setText(a.draft.explanation);setSelectedAnswer(a.draft.answer);}return mapped;
+  }
   async function refresh() {
     try {
       const result = await api<Bootstrap>("/api/alfred");
       setBootstrap(result);
-      setSession(result.session);
-      if (result.session?.state.draft)
+      if(unified){const row=await api<{version:number;state:Learning}>("/api/learning");adopt(row);}else setSession(result.session);
+      if (!unified && result.session?.state.draft)
         setText(result.session.state.draft.transcript);
     } catch (problem) {
       setError(message(problem));
@@ -213,6 +224,16 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     operation: string,
     extra: Record<string, unknown> = {},
   ) {
+    if(unified){
+
+      const body:Record<string,unknown>={operation:operation==='start'||operation==='revise'?'next':operation,version:learning?.version||0};
+      if(operation==='interpret')Object.assign(body,{explanation:extra.transcript,requestId:extra.requestId});
+      if(operation==='confirm')body.requestId=extra.requestId;
+      if(operation==='correct')body.attemptId=extra.turnId;
+      const row=await api<{version:number;state:Learning}>("/api/learning",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(['start','revise','confirm','correct'].includes(operation))setSelectedAnswer('');
+      return adopt(row);
+    }
     const result = await api<{ session: Session }>("/api/alfred", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -382,7 +403,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     }
   }
   const state = session?.state;
-  const question = pack.questions[state?.questionIndex || 0];
+  const currentQuestion=learning?.state.current;
+  const question = unified && currentQuestion ? {display:currentQuestion.equation.replaceAll("*"," · ").replaceAll("^2","²"),prompt:currentQuestion.prompt} : pack.questions[state?.questionIndex || 0];
   const draft = state?.draft;
   const latest = state?.turns.at(-1);
   const entries = state ? notebook(state) : [];
@@ -597,7 +619,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                   <div>
                     <div className="response-heading">
                       <strong>Alfred</strong>
-                      <span>{labels[latest.evidenceStatus]}</span>
+                      <span>{labels[latest.evidenceStatus] || latest.evidenceStatus.replaceAll("_"," ")}</span>
                     </div>
                     <p>{currentPrompt}</p>
                     <div className="response-controls">
@@ -641,7 +663,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                   </span>
                   <h2>Understanding takes practice.</h2>
                   <p>
-                    Your work is saved. Return tomorrow to check what you
+                    Your work is saved. Continue your learning journey to check what you
                     remember, or try the recall question now.
                   </p>
                   <div className="button-row">
@@ -654,7 +676,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                         })
                       }
                     >
-                      Try recall practice
+                      Continue practice
                     </button>
                     <button
                       className="secondary-button"
@@ -775,8 +797,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                       Awaiting your confirmation
                     </span>
                   </div>
-                  <p>{draft.interpretation.summary}</p>
-                  <dl>
+                  <p>{draft.interpretation.summary}</p>{unified && <blockquote>{learning?.state.draft?.evidence.quote}</blockquote>}
+                  {!unified && <dl>
                     <div>
                       <dt>Proposed solutions</dt>
                       <dd>
@@ -805,7 +827,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                               : "Not discussed"}
                       </dd>
                     </div>
-                  </dl>
+                  </dl>}
                   {draft.interpretation.steps.length > 0 && (
                     <div className="parsed-steps">
                       {draft.interpretation.steps.map((step, index) => (
@@ -887,7 +909,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                     <article className="history-turn" key={turn.id}>
                       <div className="card-heading">
                         <span className="small-label">
-                          {pack.questions[turn.questionIndex].display}
+                          {unified ? learning?.state.attempts.find(t=>t.id===turn.id)?.question.prompt : pack.questions[turn.questionIndex].display}
                         </span>
                         <button
                           className="text-button"

@@ -8,7 +8,6 @@ import {
   type Question,
   type Attempt,
 } from "../lib/adaptive";
-import { RetroComputer } from "./landing/RetroComputer";
 import { LearningVoice } from "./LearningVoice";
 import "./learning.css";
 type Data = {
@@ -18,7 +17,7 @@ type Data = {
   };
   memory: { at: string; quote: string; outcome: string; feedback: string }[];
 };
-export default function LearningJourney({studio=false}:{studio?:boolean}) {
+export default function LearningJourney() {
   const [data, setData] = useState<Data | null>(null),
     [answer, setAnswer] = useState(""),
     [explanation, setExplanation] = useState(""),
@@ -34,7 +33,6 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
     q = s?.current,
     draft = s?.draft,
     last = s?.attempts.at(-1);
-  useEffect(()=>{if(q && !draft && studio){try{sessionStorage.setItem('alfred.answer.'+q.id,JSON.stringify({answer,explanation}));}catch{}}},[q?.id,answer,explanation,draft,studio]);
   function stopSpeech() {
     generation.current++;
     player.current?.pause();
@@ -58,7 +56,6 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
       if (!r.ok)
         throw new Error(result.error || "The request could not complete.");
       setData(result);
-      if (!result.state.draft && result.state.current) { try { const saved=JSON.parse(sessionStorage.getItem('alfred.answer.'+result.state.current.id)||'null'); if(saved){setAnswer(saved.answer||'');setExplanation(saved.explanation||'');} } catch {} }
       if (result.state.draft) {
         setAnswer(result.state.draft.answer);
         setExplanation(result.state.draft.explanation);
@@ -87,7 +84,6 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
         throw new Error(result.error || "The request could not complete.");
       setData(result);
       if (["next", "confirm"].includes(operation)) {
-        if(q)try{sessionStorage.removeItem("alfred.answer."+q.id)}catch{}
         setAnswer("");
         setExplanation("");
         request.current = { key: "", id: "" };
@@ -145,10 +141,10 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
     }
   }
   return (
-    <div className="app-shell"><WorkspaceHeader active={studio?"/studio":"/learn"}/><main className="learning-shell">
+    <div className="app-shell"><WorkspaceHeader active="/learn"/><main className="learning-shell">
       <header className="learning-heading">
         <span className="eyebrow">EXPLAIN · CHECK · REVISIT</span>
-        <h1>{studio?"Let’s hear your thinking.":"Your understanding, connected."}</h1>{studio && <div className="studio-mascot"><RetroComputer sound={false} faceOnly /></div>}
+        <h1>Your understanding, connected.</h1>
         <p>{syllabus.title}</p>
         <p className="learning-muted">{syllabus.scope}</p>
       </header>
@@ -164,7 +160,7 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
         <p role="status">Opening your learning record…</p>
       ) : (
         <>
-          {!studio && <section className="learning-card">
+          <section className="learning-card">
             <div className="learning-row">
               <h2>
                 {s!.diagnostic.length < 4
@@ -278,8 +274,8 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
                 );
               })}
             </div>
-          </section>}
-          {studio ? <section
+          </section>
+          <section
             className="learning-card"
             aria-label="Current learning activity"
           >
@@ -423,7 +419,7 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
                 )}
               </>
             )}
-          </section> : <section className="learning-card"><h2>{q ? "Your practice is ready to continue" : "Put your understanding into practice"}</h2><p>Your diagnostic, explanations, reviews and progress all use the same learning record.</p><a className="primary-button" href="/studio">{q ? "Continue in study studio" : "Open study studio"}</a></section>}
+          </section>
           {last && !q && (
             <section
               className="learning-card learning-feedback"
@@ -437,7 +433,7 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
                   ? "That reasoning holds up."
                   : "Let’s make the reasoning clearer."}
               </h2>
-              <p>{last.feedback}</p><p><a href="/notebook">Review in your mistake notebook</a> · <a href="/learn">See your learning map</a></p>
+              <p>{last.feedback}</p>
               <p>
                 Evidence estimate: {Math.round(last.before * 100)}% to{" "}
                 {Math.round(last.after * 100)}% · {last.source}
@@ -467,7 +463,7 @@ export default function LearningJourney({studio=false}:{studio?:boolean}) {
             ))}
           </section>
           <section className="learning-card">
-            <h2>Learning evidence</h2><p><a href="/notebook">Open your unified mistake notebook →</a></p>
+            <h2>Learning evidence & mistake notebook</h2>
             <p className="learning-muted">
               Correcting an attempt reopens it and removes all later dependent
               assessments, mastery changes and review dates. Your earlier

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type {NotebookEntry} from "../lib/unified-notebook";
 import { pack, type Turn } from "../lib/pack";
 
-export function NotebookReader({ entries, initialPage, onClose }: { entries: (Turn | NotebookEntry)[]; initialPage: number; onClose: () => void }) {
+export function NotebookReader({ entries, initialPage, onClose, onReview, onCorrect, reviewDisabled }: { entries: (Turn | NotebookEntry)[]; initialPage: number; onClose: () => void; onReview?:(entry:NotebookEntry)=>void; onCorrect?:(entry:NotebookEntry)=>void; reviewDisabled?:boolean }) {
   const total = Math.max(2, entries.length * 2 + 1);
   const [page, setPage] = useState(Math.min(initialPage, total - 1));
   const [direction, setDirection] = useState("next");
@@ -34,7 +34,7 @@ export function NotebookReader({ entries, initialPage, onClose }: { entries: (Tu
           <span className="eyebrow">ENTRY {Math.floor((page - 1) / 2) + 1} · {reflection ? "REFLECT & REVISIT" : "MY ORIGINAL THINKING"}</span>
           <h1>{unified?.title || (legacy ? pack.questions[legacy.questionIndex].display : "")}</h1>
           <p className="reader-date">{new Date(unified?.at || legacy!.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
-          {reflection ? <><h2>What to revisit</h2><p>{entry.feedback}</p>{unified && <p>{unified.status}</p>}{(unified?.sources || legacy!.sourceIds.flatMap(id=>{const s=pack.sources.find(s=>s.id===id);return s?[s]:[]})).map((source,index) => { const id=String(index); return source ? <aside key={id}><h3>{source.title}</h3><p>{source.text}</p></aside> : null; })}</> : <><h2>In my own words</h2><blockquote>{unified?.explanation || legacy?.transcript}</blockquote><p className="reader-footnote">Turn the page to revisit the feedback and supporting study notes.</p></>}
+          {reflection ? <><h2>What to revisit</h2><p>{entry.feedback}</p>{unified && <><p>{unified.status}</p>{unified.attemptId && <div className="button-row"><button disabled={reviewDisabled} onClick={()=>onReview?.(unified)}>Practise this concept</button><button onClick={()=>onCorrect?.(unified)}>Correct recorded explanation</button></div>}</>}{(unified?.sources || legacy!.sourceIds.flatMap(id=>{const s=pack.sources.find(s=>s.id===id);return s?[s]:[]})).map((source,index) => { const id=String(index); return source ? <aside key={id}><h3>{source.title}</h3><p>{source.text}</p></aside> : null; })}</> : <><h2>In my own words</h2><blockquote>{unified?.explanation || legacy?.transcript}</blockquote><p className="reader-footnote">Turn the page to revisit the feedback and supporting study notes.</p></>}
         </div> : <div className="reader-page-content"><span className="eyebrow">A FRESH PAGE</span><h1>Room for new understanding.</h1><p>No mistakes saved yet. Your original explanations and the feedback they raised will fill these pages as you practice.</p><a href="/studio">Go to study studio →</a></div>}
         <footer className="reader-folio">alfred. <span>{page + 1}</span></footer>
       </article>

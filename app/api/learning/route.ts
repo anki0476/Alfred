@@ -81,23 +81,24 @@ export async function POST(request: Request) {
     if (body.operation === "interpret") {
       if (
         !s.current ||
-        !body.answer ||
         !body.explanation ||
         !body.requestId ||
-        !s.current.options.includes(body.answer)
+        (body.answer !== undefined && !s.current.options.includes(body.answer))
       )
         throw new AppError("Select an answer and explain your thinking.");
       if (s.draft)
         throw new AppError("Confirm or correct the current explanation first.");
       if (s.attempts.length >= 200)
         throw new AppError("This prototype supports 200 attempts per learner.");
-      const evidence = await readReasoning(s.current, body.explanation);
+      const interpreted = await readReasoning(s.current, body.explanation);
+      const answer=body.answer ?? interpreted.answer;
+      const evidence={reason:!answer ? "unclear" as const : interpreted.reason,quote:interpreted.quote,summary:interpreted.summary};
       s = {
         ...s,
         draft: {
           id: body.requestId,
           questionId: s.current.id,
-          answer: body.answer,
+          answer: answer || "Unclear spoken answer",
           explanation: body.explanation,
           evidence,
         },
