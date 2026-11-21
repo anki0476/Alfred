@@ -4,6 +4,10 @@ import type {NotebookEntry} from "../lib/unified-notebook";
 import { pack, type Turn } from "../lib/pack";
 
 export function NotebookReader({ entries, initialPage, onClose, onReview, onCorrect, reviewDisabled }: { entries: (Turn | NotebookEntry)[]; initialPage: number; onClose: () => void; onReview?:(entry:NotebookEntry)=>void; onCorrect?:(entry:NotebookEntry)=>void; reviewDisabled?:boolean }) {
+  const [webView,setWebView]=useState(false);
+  useEffect(()=>{try{setWebView(localStorage.getItem("alfred-notebook-view")==="web")}catch{}},[]);
+  const changeView=(web:boolean)=>{setWebView(web);try{localStorage.setItem("alfred-notebook-view",web?"web":"reader")}catch{}};
+  const viewSwitch=<div className="notebook-view-switch" role="group" aria-label="Notebook layout"><button aria-pressed={!webView} onClick={()=>changeView(false)}>Page reader</button><button aria-pressed={webView} onClick={()=>changeView(true)}>Webpage</button></div>;
   const total = Math.max(2, entries.length * 2 + 1);
   const [page, setPage] = useState(Math.min(initialPage, total - 1));
   const [direction, setDirection] = useState("next");
@@ -17,6 +21,11 @@ export function NotebookReader({ entries, initialPage, onClose, onReview, onCorr
   const unified=entry && "origin" in entry ? entry : null;
   const legacy=entry && "questionIndex" in entry ? entry : null;
   const reflection = page > 0 && page % 2 === 0;
+  if(webView)return <section className="notebook-web" aria-label="Mistake notebook" onKeyDown={event=>{if(event.key==="Escape")onClose()}}>
+    <header className="notebook-web-toolbar"><button ref={close} onClick={onClose}>Close notebook</button>{viewSwitch}</header>
+    <h1>Mistake notebook</h1><p className="notebook-web-intro">Your thinking, feedback and next steps — all in one place.</p>
+    {!entries.length?<div className="notebook-web-empty"><h2>Room for new understanding.</h2><p>Your explanations and feedback will appear here as you practise.</p><a href="/studio">Go to study studio</a></div>:entries.map((item,index)=>{const note="origin" in item?item:null;const old="questionIndex" in item?item:null;const sources=note?.sources||old!.sourceIds.flatMap(id=>{const source=pack.sources.find(s=>s.id===id);return source?[source]:[]});return <article className="notebook-web-entry" key={item.id}><span className="eyebrow">ENTRY {index+1}</span><h2>{note?.title||(old?pack.questions[old.questionIndex].display:"")}</h2><p className="reader-date">{new Date(note?.at||old!.createdAt).toLocaleDateString()}</p><div className="notebook-web-columns"><section><h3>My original thinking</h3><blockquote>{note?.explanation||old?.transcript}</blockquote></section><section><h3>Reflect &amp; revisit</h3><p>{item.feedback}</p>{note&&<p className="notebook-web-status">{note.status}</p>}{sources.length>0&&<details><summary>Supporting study notes</summary>{sources.map((source,i)=><aside key={i}><h4>{source.title}</h4><p>{source.text}</p></aside>)}</details>}{note?.attemptId&&<div className="button-row">{onReview&&<button disabled={reviewDisabled} onClick={()=>onReview(note)}>Practise this concept</button>}{onCorrect&&<button onClick={()=>onCorrect(note)}>Correct recorded explanation</button>}</div>}</section></div></article>})}
+  </section>;
   return <section className="notebook-reader" aria-label="Mistake notebook reader" onKeyDown={event => {
     if ((event.target as HTMLElement).matches("input,select,textarea")) return;
     if (event.key === "ArrowRight") { event.preventDefault(); go(page + 1); }
@@ -25,7 +34,7 @@ export function NotebookReader({ entries, initialPage, onClose, onReview, onCorr
   }}>
     <header className="reader-toolbar">
       <button ref={close} onClick={onClose}>← Close notebook</button>
-      <span aria-live="polite">Page {page + 1} of {total}</span>
+      {viewSwitch}<span aria-live="polite">Page {page + 1} of {total}</span>
       <label>Zoom <select value={zoom} onChange={event => setZoom(Number(event.target.value))}>{[75,100,125,150].map(value => <option key={value} value={value}>{value}%</option>)}</select></label>
     </header>
     <div className="reader-scroll" ref={paper}>
