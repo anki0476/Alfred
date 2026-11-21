@@ -663,7 +663,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                   </div>
                 </section>
               )}
-              {unified && !learning?.state.current && !draft && learning?.state.attempts.length ? <div className="button-row"><button className="secondary-button" disabled={disabled || recording || transcribing} onClick={()=>void start()}>Continue practice</button><a className="text-button" href="/notebook">Review notebook</a></div> : null}
+              {unified && !learning?.state.current && !draft && learning?.state.attempts.length ? <div className="button-row studio-followup-actions"><button className="primary-button" disabled={disabled || recording || transcribing} onClick={()=>void start()}>Continue practice</button><a className="secondary-button" href="/notebook">Review notebook</a></div> : null}
               {state?.phase === "complete" && !draft ? (
                 <section className="completion">
                   <span className="completion-icon">
