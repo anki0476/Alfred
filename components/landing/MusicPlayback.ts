@@ -33,7 +33,7 @@ export class MusicPlayback {
   save() {
     this.persist({ ...this.state, time: this.restored ? this.audio.currentTime : this.state.time, volume: this.audio.volume });
   }
-  setActive(active: boolean) { this.active = active; if (active) this.resume(); }
+  setActive(active: boolean) { this.active = active; if (active) this.resume(); else this.audio.pause(); }
   resume() {
     if (!this.active || this.suspended || this.audio.readyState < 1) return;
     if (!this.restored) {

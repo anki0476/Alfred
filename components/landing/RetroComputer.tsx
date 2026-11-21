@@ -6,7 +6,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 // The supplied typing component's timed key-down/key-up behavior, rebuilt around
 // a front-facing, real-time 3D version of the user's retro computer reference.
-export function RetroComputer({ sound }: { sound: boolean }) {
+export function RetroComputer({ sound, showcase = false }: { sound: boolean; showcase?: boolean }) {
+  const showcaseRef = useRef(showcase);
+  useEffect(() => { showcaseRef.current = showcase; }, [showcase]);
   const mount = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
   const soundEnabled = useRef(sound);
@@ -157,14 +159,14 @@ export function RetroComputer({ sound }: { sound: boolean }) {
     }
     function press(char: string, manual=false) {const label=char===' '?'space':char==='Backspace'?'⌫':char.toLowerCase();const key=keys.get(label);if(key){key.userData.until=performance.now()+125;if(manual)clickSound();}}
     function type(char:string, manual=true) {const now=performance.now();if(now>userUntil)text='';userUntil=now+6500;index=0;if(char==='Backspace')text=text.slice(0,-1);else if(char==='Enter')text+='\n';else if(char.length===1)text=(text+char).slice(-145);press(char,manual);}
-    const onKey=(e:KeyboardEvent)=>{if(host.getBoundingClientRect().bottom <= 0 || host.getBoundingClientRect().top >= window.innerHeight)return;if(document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey||e.altKey||(e.target instanceof HTMLElement&&['INPUT','TEXTAREA','BUTTON','A'].includes(e.target.tagName)))return;if(e.key.length===1||e.key==='Backspace'||e.key==='Enter'){if(e.key===' '||e.key==='Backspace')e.preventDefault();type(e.key);}};
+    const onKey=(e:KeyboardEvent)=>{if(showcaseRef.current)return;if(host.getBoundingClientRect().bottom <= 0 || host.getBoundingClientRect().top >= window.innerHeight)return;if(document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey||e.altKey||(e.target instanceof HTMLElement&&['INPUT','TEXTAREA','BUTTON','A'].includes(e.target.tagName)))return;if(e.key.length===1||e.key==='Backspace'||e.key==='Enter'){if(e.key===' '||e.key==='Backspace')e.preventDefault();type(e.key);}};
     const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
     const onTap=(e:PointerEvent)=>{const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);if(raycaster.intersectObject(screenMesh,false).length){const now=performance.now();cursorX=e.clientX;cursorY=e.clientY;eyesActive=true;eyesUntil=now+2000;happyUntil=now+2500;return;}const hit=raycaster.intersectObjects(keyMeshes,false)[0];if(hit){const label=hit.object.userData.label;type(label==='space'?' ':label==='⌫'?'Backspace':label==='enter'?'Enter':label.length===1?label:'',false);press(label,true);}};
     const onMove=(e:PointerEvent)=>{if(e.pointerType!=='mouse')return;cursorX=e.clientX;cursorY=e.clientY;const r=host.getBoundingClientRect();pointerX=(e.clientX-r.left)/r.width-.5;pointerY=(e.clientY-r.top)/r.height-.5;};
     const onLeave=()=>{pointerX=0;pointerY=0;cursorX=-10000;cursorY=-10000;};
     window.addEventListener('keydown',onKey);renderer.domElement.addEventListener('pointerdown',onTap);window.addEventListener('pointermove',onMove);document.documentElement.addEventListener('pointerleave',onLeave);window.addEventListener('blur',onLeave);
     const resize=()=>{const {width,height}=host.getBoundingClientRect();renderer.setSize(width,height);camera.aspect=width/height;camera.position.z=camera.aspect<1.15?13.3:11.8;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(host);resize();
-    let firstFrame=true,wasActive=false;
+    let firstFrame=true,wasActive=false, pose=0, poseVelocity=0, previousFrame=0;
     const animate=(now:number)=>{raf=requestAnimationFrame(animate);if(document.hidden)return;const active=host.getBoundingClientRect().bottom > 0 && host.getBoundingClientRect().top < window.innerHeight;if(!firstFrame&&!active){wasActive=false;return;}if(active&&!wasActive){nextType=now+350;wasActive=true;}if(!reduced&&active&&now>nextType&&now>userUntil){if(index===0)text='';const char=message[index];text+=char;press(char);index++;nextType=now+55+Math.random()*70;if(index===message.length){index=0;nextType=now+4200;}}
       const bounds=renderer.domElement.getBoundingClientRect();
       pointer.set((cursorX-bounds.left)/bounds.width*2-1,-(cursorY-bounds.top)/bounds.height*2+1);
@@ -174,7 +176,8 @@ export function RetroComputer({ sound }: { sound: boolean }) {
       else {screenHoverStart=null;if(now>=eyesUntil)eyesActive=false;}
       const display=text+(!reduced&&Math.floor(now/650)%2===0?' ▌':'');if(eyesActive){drawEyes(now);lastDraw='';}else if(display!==lastDraw){drawScreen(display);lastDraw=display;}
       for(const key of keyMeshes)key.position.y=THREE.MathUtils.lerp(key.position.y,key.userData.rest-(now<key.userData.until?.07:0),.4);
-      if(!reduced){model.rotation.y=THREE.MathUtils.lerp(model.rotation.y,THREE.MathUtils.clamp(pointerX,-.5,.5)*.11,.035);model.rotation.x=THREE.MathUtils.lerp(model.rotation.x,THREE.MathUtils.clamp(pointerY,-.5,.5)*.025,.035);}renderer.render(scene,camera);if(firstFrame){firstFrame=false;}
+      const dt=Math.min((now-previousFrame)/1000 || 1/60,.033);previousFrame=now;const target=showcaseRef.current?1:0;if(reduced){pose=target;}else{poseVelocity+=(90*(target-pose)-18*poseVelocity)*dt;pose+=poseVelocity*dt;}model.position.y=pose*.18;model.scale.setScalar(1+pose*.08);
+      if(!reduced){model.rotation.y=THREE.MathUtils.lerp(model.rotation.y,THREE.MathUtils.clamp(pointerX,-.5,.5)*.11-pose*.28,.035);model.rotation.x=THREE.MathUtils.lerp(model.rotation.x,THREE.MathUtils.clamp(pointerY,-.5,.5)*.025,.035);}renderer.render(scene,camera);if(firstFrame){firstFrame=false;}
     };raf=requestAnimationFrame(animate);
     return()=>{cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('keydown',onKey);renderer.domElement.removeEventListener('pointerdown',onTap);window.removeEventListener('pointermove',onMove);document.documentElement.removeEventListener('pointerleave',onLeave);window.removeEventListener('blur',onLeave);void audio?.close();scene.traverse(obj=>{if(obj instanceof THREE.Mesh){obj.geometry.dispose();const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>{Object.values(mat).forEach(v=>{if(v instanceof THREE.Texture)v.dispose();});mat.dispose();});}});renderer.dispose();renderer.domElement.remove();};
   }, []);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MeetAlfred } from "./MeetAlfred";
 import { MusicPlayer } from "./MusicPlayer";
 import { PopLink } from "../ui/pop-button";
 import { AnnotatedText } from "../ui/annotated-text";
@@ -8,13 +9,14 @@ import { RetroComputer } from "./RetroComputer";
 import "./landing.css";
 
 export default function LandingPage() {
+  const [meeting, setMeeting] = useState(false);
   const [sound, setSound] = useState(false);
   const [intro, setIntro] = useState(0);
   const [panel, setPanel] = useState<"how" | "about" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (panel) dialog.current?.showModal(); else dialog.current?.close(); }, [panel]);
 
-  return <><main className="alfred-landing" id="home">
+  return <div className={`alfred-experience ${meeting ? "is-meeting" : ""}`}><main className="alfred-landing" id="home">
     <a className="alfred-skip" href="#start-learning">Skip to start learning</a>
     <header className="alfred-header">
       <div className="alfred-identity">
@@ -26,14 +28,15 @@ export default function LandingPage() {
       <nav className="alfred-nav" aria-label="Main navigation">
         <a href="#home" aria-current="page" onClick={() => setPanel(null)}>Home</a>
         <button onClick={() => setPanel("how")}>How it works</button>
-        <button onClick={() => setPanel("about")}>Meet Alfred</button>
+        <button onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); setMeeting(true); }}>Meet Alfred</button>
         <a href="#faq">FAQ</a>
         <a href="/studio" className="alfred-nav-study">Study studio <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
-    <div className="alfred-centerpiece" key={intro}><RetroComputer sound={sound}/></div>
+    <div className="alfred-centerpiece" key={intro}><RetroComputer sound={sound} showcase={meeting}/></div>
 
+    {meeting && <MeetAlfred onClose={() => setMeeting(false)}/>}
     <div className="alfred-side-note"><span className="alfred-asterisk" aria-hidden="true">✳</span><p>You do the explaining.<br/>I’ll bring the questions.</p></div>
     <div className="alfred-hello"><span className="alfred-handwriting">your curious study companion</span><AnnotatedText key={intro} variant="loopArrow" delay={0.6} duration={1.35} color="text-[#98a18f]" className="alfred-arrow-annotation"><span aria-hidden="true">&nbsp;</span></AnnotatedText></div>
 
@@ -79,5 +82,5 @@ export default function LandingPage() {
       <a className="alfred-faq-start" href="/studio">Ready to think it through? <span>Start learning</span></a>
     </div>
     <footer className="alfred-faq-footer"><a href="#home" aria-label="Alfred, back to top">alfred<span>.</span></a><p>A little curiosity goes a long way.</p><a href="#home">Back to top</a></footer>
-  </section><MusicPlayer active={true}/></>;
+  </section><MusicPlayer active={!meeting}/></div>;
 }
