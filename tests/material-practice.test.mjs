@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePracticeResult } from '../lib/material-practice.ts';
+import { validatePracticeResult, savedMaterialPracticeSchema } from '../lib/material-practice.ts';
 
 const evidence = [{ location: 'Uploaded text', quote: 'Roots absorb water.' }];
 const source = 'Roots absorb water. Leaves capture light.';
@@ -26,3 +26,5 @@ test('empty generation and missing feedback fail closed', () => {
   assert.throws(() => validatePracticeResult(output, 'generate', source, ''), /No valid questions/);
   assert.throws(() => validatePracticeResult(output, 'feedback', source, 'My answer'), /No valid feedback/);
 });
+
+test("saved practice rejects missing answers and out-of-range questions",()=>{const state={questions:[question],answers:[""],feedback:[null],index:0};assert.ok(savedMaterialPracticeSchema.safeParse(state).success);assert.equal(savedMaterialPracticeSchema.safeParse({...state,index:2}).success,false);assert.equal(savedMaterialPracticeSchema.safeParse({...state,answers:[]}).success,false);});
