@@ -459,7 +459,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     <div className="app-shell">
       <header className="workspace-header">
         <a className="brand" href="/" aria-label="Alfred home">
-          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="34" height="34" fill="none"><path d="M29 11C23 8 13 12 11 22C9 31 17 33 23 25L31 10C27 20 25 31 33 29M26 13C20 8 13 15 12 23" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
+          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="34" height="34" fill="none"><path d="M33 8C28 4 25 11 21 18C17 25 11 32 7 29C3 26 5 15 10 13C16 9 20 16 23 22C26 28 29 31 33 28" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
           <span>
             alfred<span className="brand-period">.</span>
           </span>

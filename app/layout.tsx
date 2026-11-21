@@ -1,3 +1,4 @@
+import {GlobalMusic} from "../components/GlobalMusic";
 import type { Metadata } from "next";
 import "./globals.css";
 import "./theme.css";
@@ -21,7 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased"><ThemeInit /><InteractionSounds /><CursorEffects />{children}</body>
+      <body className="antialiased"><ThemeInit /><InteractionSounds /><CursorEffects />{children}<GlobalMusic /></body>
     </html>
   );
 }
