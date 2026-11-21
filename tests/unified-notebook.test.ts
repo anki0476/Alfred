@@ -1,6 +1,7 @@
+import {generateQuestion} from "./fixtures/questions";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {initialLearning,generateQuestion,applyAnswer,correctAttempt,type Learning} from "../lib/adaptive";
+import {initialLearning,applyAnswer,correctAttempt,type Learning} from "../lib/adaptive";
 import {projectNotebook,type NotebookEntry} from "../lib/unified-notebook";
 function answer(s:Learning,reason:"misconception"|"supported"|"unclear"){const q=s.current!;return applyAnswer(s,{id:crypto.randomUUID(),questionId:q.id,answer:q.expected,explanation:"My reasoning",evidence:{reason,quote:"My reasoning",summary:"Evidence"}},"retest");}
 test("one notebook reflects new mistakes, later review and correction rollback without duplicated copies",()=>{

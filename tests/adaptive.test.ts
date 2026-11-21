@@ -1,8 +1,8 @@
+import {generateQuestion} from "./fixtures/questions";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   initialLearning,
-  generateQuestion,
   applyAnswer,
   correctAttempt,
   target,
@@ -10,6 +10,7 @@ import {
   publicQuestion,
   relevantMemory,
   syllabus,
+  supportedConcepts, diagnosticCount,
   type Learning,
   type Reason,
 } from "../lib/adaptive";
@@ -36,15 +37,15 @@ function answer(
 }
 function diagnostic() {
   let s = initialLearning();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < diagnosticCount; i++) {
     s.current = generateQuestion(s, now);
     s = answer(s);
   }
   return s;
 }
-test("diagnostic covers four distinct concepts and changes only the tested concept", () => {
+test("diagnostic covers all supported concepts and changes only the tested concept", () => {
   let s = initialLearning();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < diagnosticCount; i++) {
     s.current = generateQuestion(s, now);
     const id = s.current.concept,
       before = structuredClone(s.mastery);
@@ -57,7 +58,7 @@ test("diagnostic covers four distinct concepts and changes only the tested conce
           before[c.id as keyof typeof before],
         );
   }
-  assert.equal(new Set(s.diagnostic).size, 4);
+  assert.equal(new Set(s.diagnostic).size, diagnosticCount);
 });
 test("unclear reasoning neither advances diagnostic nor claims mastery", () => {
   let s = initialLearning();
@@ -140,7 +141,7 @@ test("weak prerequisites are selected before a dependent concept", () => {
   assert.equal(target(s, now).id, "product");
 });
 test("difficulty rises with evidence and all generated templates verify", () => {
-  for (const c of syllabus.concepts)
+  for (const c of supportedConcepts)
     for (const score of [0, 0.5, 0.9]) {
       let s = diagnostic();
       s.mastery[c.id as keyof Learning["mastery"]].score = score;

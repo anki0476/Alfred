@@ -1,88 +1,50 @@
-# Alfred Study Studio
+# Alfred
 
-A working core of Alfred for the real equation family x² = kx. The app uses GPT-6 Luna through OpenAI Responses to interpret a learner's explanation, OpenAI Decisions to select a permitted next action, exact rational arithmetic to check equations, and Sarvam for voice input and output.
+Alfred is a voice-first Feynman study companion for CBSE Class 10 Mathematics Standard (041). The existing Studio, Learning Journey and Mistake Notebook use one learner record. The interface, fonts, navigation and voice controls are retained.
 
-## Run locally
+## Runtime learning flow
 
-The homepage at `/` contains the interactive computer mascot, introduction and FAQ. Start learning opens `/studio`, with saved learning sessions and the always-visible voice notch. `/welcome` redirects to the homepage. Sign-in from the studio returns to `/studio`.
+1. A 52-concept graph covers the seven units in the official 2026–27 syllabus. Prerequisites and curriculum boundaries are metadata, not a question bank.
+2. The scheduler selects a diagnostic, suspected-gap probe, Decisions follow-up, due review, or weak prerequisite. GPT-6 Luna generates an original question from CBSE source excerpts, mastery evidence, prior mistakes and recent questions.
+3. Before presentation, references must match supplied sources, applicable rational calculations/roots/identities must pass the bounded checker, and a separate GPT-6 Luna call solves the question without seeing the proposed answer. Invalid questions are retried once, then rejected without changing saved learning.
+4. GPT-6 Luna interprets an English or Hinglish explanation, quoting the student's actual words. The student confirms or corrects this interpretation. Correct guesses and unclear reasoning do not establish mastery.
+5. The OpenAI Decisions API, also pinned to GPT-6 Luna, chooses among permitted teaching actions. GPT generates contextual feedback, and a second review checks that feedback before anything is saved.
+6. One atomic versioned update saves the attempt, feedback, evidence estimate and review date. Studio and Journey share this state. The notebook projects these attempts, earlier studio records and uploaded-material feedback without creating a separate mastery system. Later demonstrated answers update prior mistake status. Correction replays earlier evidence and removes dependent later changes.
 
-1. Install dependencies with `npm ci`.
-2. Copy `.env.example` to `.dev.vars` and configure your keys. This file is ignored by Git.
-3. Run `npm run build` once to generate the local Worker configuration.
-4. Apply the initial local database migration with `node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_cool_ultimatum.sql`. Apply it only once to each database.
-5. Run `npm run dev`. Open the printed localhost address and choose Open my studio. Local sign-in uses the starter's development identity. Hosted access uses ChatGPT sign-in.
+Generation and reasoning use Responses; routing uses Decisions. Both model IDs are pinned in lib/models.ts. Sarvam handles STT/TTS. API keys remain in server secrets; .dev.vars is ignored.
 
-The app saves each confirmed attempt in D1. Requests use optimistic version checks and confirmation retries are idempotent. Correcting an earlier attempt invalidates subsequent active assessments. API failures preserve the prior saved state.
+## Scope and limits
 
-## Current scope
+All 52 concepts are eligible for self-contained text practice. Missing-diagram questions are rejected. Calculation checks cover rational arithmetic, degree-two polynomial identities and rational roots; they do not formally verify geometry proofs, general symbolic mathematics, or every claim in an explanation. Proofs and teaching are AI-reviewed. Model agreement is not a correctness guarantee.
 
-- Initial question x² = x, transfer question x² = 3x, recall question x² = −2x.
-- Confirm the editable transcript and interpreted mathematics before assessment.
-- Detect a missing zero solution, probe before diagnosing, teach the source explanation and retest.
-- Accept supported factorisation and zero/nonzero case splitting.
-- Persist original explanations, interpreted evidence, verification results, routing decisions and source IDs.
-- Keep a notebook of confirmed misconceptions, incomplete answers and correct answers with unchecked reasoning.
-- English and Hinglish input. Spoken teaching feedback is currently English.
-- Continuous recording is sent as independent 20-second WAV segments. Alfred waits for the learner to finish. Failed segments can be retried in the same tab. Raw recordings are not stored in the database.
+Difficulty follows the requested 1–2, 2–3 and 3–5 mark reasoning/application demands, not an empirically calibrated question model. Full-syllabus mapping does not mean exhaustive subject-expert validation. Coverage labels state these limits. Sixteen sampled live topics span all seven units; repeat sampling and independent teacher review remain necessary.
 
-## Voice controls
+Mastery uses a transparent heuristic: supported success adds .25/.30/.35 by level, an assessed difficulty subtracts .25, unclear evidence leaves the estimate unchanged. First success schedules one day; due successes double intervals to 30 days; lapses schedule ten minutes. Early practice does not postpone a pending review. These are evidence estimates, not board grades.
 
-The voice interaction is adapted from [SceneSense](https://github.com/anki0476/SceneSense), particularly its VoicePanel and overlay. Alfred retains its DM Sans / Instrument Serif typography and lavender / charcoal palette, with an audio-reactive top notch and transcript border driven by microphone RMS amplitude.
+Uploaded materials use GPT-6 Luna with source-quotation validation. Their feedback enters the shared notebook; it does not silently change board-syllabus mastery without the main assessment gate.
 
-- Hold Ctrl+Shift+Z to speak, then release to finish (350 ms double-tap window).
-- Double-tap the chord for hands-free capture. Double-tap again, click Done, or press Escape to finish.
-- The microphone button starts or finishes hands-free capture, including on touch devices.
-- The shortcut works while Alfred's browser tab is focused. Leaving the tab finishes capture, including an outstanding microphone request. A desktop-wide shortcut or always-on-top OS overlay is not included in this hosted app.
-- Finish only transcribes; it does not submit an assessment. Review the transcript, choose Review my explanation, and confirm the interpretation.
-- The notch shows listening, transcription, reasoning, playback and paused states. Stop interrupts spoken replies. Reduced-motion preferences disable visual transitions.
+## Source provenance
 
-Physical microphone, browser shortcut delivery and responsive visual checks should be verified in the target browser after deployment.
+Server-only source excerpts and hashes are in lib/server/cbse-source-pack.json:
+- [Official syllabus](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf)
+- [Standard sample paper](https://cbseacademic.nic.in/web_material/SQP/ClassX_2026_27/MathsStandard-SQP.pdf)
+- [Standard marking scheme](https://cbseacademic.nic.in/web_material/SQP/ClassX_2026_27/MathsStandard-MS.pdf)
 
-## Verification
+The pinned extracts were retrieved on 21 November 2026. The refresh script requires a working trusted HTTPS connection and pypdf. A failed refresh leaves the checked-in pack intact. Text extraction can lose diagram/formula information; the generator must not rely on missing visual evidence. No NCERT textbook is repackaged.
 
-- `node node_modules/tsx/dist/cli.mjs --test tests/voice-gesture.test.ts` checks hold-to-talk, double-tap latching, repeated presses, blocked starts, focus-loss completion and shortcut matching.
+## Local development and validation
 
-- `node node_modules/tsx/dist/cli.mjs --test tests/core.test.ts` checks exact arithmetic, scope rejection, learning transitions and correction invalidation.
-- `node scripts/check-providers.mjs` performs small, billed live provider checks using local keys, including a synthetic TTS-to-STT round trip.
-- `node scripts/test-live-flow.mjs http://127.0.0.1:5174` tests the whole live learning loop, reloads and idempotency. It creates synthetic test sessions and leaves a clean local session.
-- `node scripts/test-live-cases.mjs http://127.0.0.1:5174` tests six synthetic edge cases, including Hinglish.
-- `node node_modules/typescript/bin/tsc --noEmit` checks TypeScript.
+Copy .env.example to .dev.vars and enter server API keys locally. Install dependencies, build once, apply each existing drizzle migration in order to the local D1 database, then run npm run dev. Sites applies the tracked migrations on deployment. Do not reapply CREATE TABLE migrations to an existing database.
 
-Live model tests are sampled evidence. Passing them does not guarantee every natural-language interpretation is correct. The study notes are authored prototype content and still need subject-expert review. The initial review schedule is one day after completing practice. Full school-syllabus coverage and empirically calibrated mastery remain outside this prototype. The adaptive journey and teacher dashboard are described below.
+Run npm test and npx tsc --noEmit. scripts/test-live-model.ts uses local keys for billed generation/solution-review sampling; it writes synthetic results to ignored outputs/. It is run with a TypeScript runner. The numerical examples under tests/fixtures are regression data only; production generation never imports them.
 
-## Provider references
+The active learning APIs use optimistic version checks and idempotent confirmations. Provider failures preserve saved work. Guest work follows an HttpOnly cookie; signing in enables account-scoped access. Guest records are not automatically merged on sign-in.
 
-- https://developers.openai.com/api/docs/guides/decisions
-- https://developers.openai.com/api/docs/guides/structured-outputs
-- https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/rest-api
-- https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/rest-api
+The Classroom dashboard is available to the owner of a class that learners explicitly join. It reports aggregated concept gaps, not transcripts or uploads.
 
-Keep hosted keys in Sites runtime secrets. The checked-in hosting manifest contains only Site identity and binding declarations.
+## Voice
 
+Hold Ctrl+Shift+Z to speak, or double-tap for hands-free capture; double-tap again, Done, or Escape finishes. The shortcut requires the browser tab to be focused. The microphone button also works on touch devices. Recording produces an editable transcript and does not automatically confirm an assessment. Raw recordings are not stored in D1.
 
-## Adaptive journey and classroom
-The main Start learning links open /learn. /studio retains the original conversational algebra lab; /materials retains uploaded-material practice. Those separate activities do not silently contribute to the new mastery estimates.
+Voice interaction was adapted from [SceneSense](https://github.com/anki0476/SceneSense). Physical microphone permissions and browser-delivered shortcuts still need testing on the learner's device.
 
-The /learn mini-syllabus contains factorisation, zero product, valid division and completeness, with explicit prerequisite edges. Four diagnostic questions establish concept-specific evidence. Bounded templates generate three difficulty levels (positive, negative and scaled coefficients), independently checked by exact rational arithmetic. Difficulty follows the current evidence estimate, not an empirically calibrated item-response model.
-
-The student selects an answer and explains it by text or voice, then confirms a quoted interpretation. OpenAI Responses extracts reasoning evidence; Decisions selects a permitted teaching action. A follow-up choice actually targets the same concept. Suspected reasoning mistakes require another explicit misconception on a fresh probe before they are marked confirmed. Ambiguous explanations leave mastery unchanged. Successful learning resolves the current gap while preserving prior attempts.
-
-Mastery is a transparent heuristic: success adds 0.25 / 0.30 / 0.35 by level, verified difficulty subtracts 0.25, values are bounded to 0–1. Unassessed is distinct from zero mastery. At least three supported explanations and score 0.8 are required for the strongest label. Estimates are not exam grades or calibrated probabilities.
-
-Due reviews are stored persistently per concept. First success schedules one day, successful due reviews double the interval up to 30 days, and a lapse schedules ten minutes. Early extra practice does not postpone an upcoming review. No email or push reminders are implied. Next-question ordering is diagnostic, suspected gap probe, Decisions follow-up, overdue review, then weakest concept / prerequisite.
-
-Learning records use optimistic version checks and idempotent confirmation. Correcting an attempt replays earlier evidence and removes later dependent changes, including review dates. Relevant prior concept evidence is retrieved directly from this record. AgentMemory was evaluated and deliberately not installed.
-
-At /teacher, a class owner creates one class and receives an invitation code. Learners explicitly join under an alias and can leave to stop sharing. Only the owner can read the class dashboard. It contains concept gap aggregates and participation summaries, never transcripts or uploaded files. No synthetic class data is seeded. Guest ownership follows the HttpOnly visitor cookie; use sign-in for cross-device access. Guest records are not automatically merged on sign-in.
-
-Validation:
-- node node_modules/tsx/dist/cli.mjs --test tests/adaptive.test.ts tests/core.test.ts tests/voice-gesture.test.ts
-- node scripts/test-live-adaptive.mjs (local port 5174 only, bills small Responses/Decisions requests; synthetic guest identities)
-- node scripts/test-live-reasoning.mjs (local only, checks misconception, guessing and instruction injection)
-
-Apply the additive 0001 migration to local D1 before testing. Sites applies it to the hosted database during deployment. Subject-expert review and broader learner evaluation are still required.
-
-
-### Unified learning flow
-`/learn` is the progress map and `/studio` is the practice view of the same `/api/learning` record. `/notebook` projects live adaptive evidence and all retained older studio sessions, plus newly saved material feedback. A notebook concept review creates a fresh question in that same studio record; unfinished work must be completed first. Successful later practice updates the entry status, mastery, and review schedule. Correction rewinds dependent learning state, so the notebook projection updates without duplicate synchronization writes. Earlier studio records remain historical evidence and are not retroactively assigned new mastery scores. Material feedback remains source-based and does not imply verified algebra mastery. Earlier browser-only material feedback is not retrospectively imported.
-Validation: 36 core, adaptive, shortcut and notebook tests, plus TypeScript.

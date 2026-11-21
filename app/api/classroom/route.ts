@@ -1,8 +1,9 @@
+import { readJson } from "../../../lib/request-security";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
 import { learningDB } from "../../../lib/adaptive-storage";
 import { AppError } from "../../../lib/providers";
-import { syllabus, type Learning, type ConceptId } from "../../../lib/adaptive";
+import { syllabus, diagnosticCount, normalizeLearning, type Learning, type ConceptId } from "../../../lib/adaptive";
 export const dynamic = "force-dynamic";
 const json = (v: unknown, status = 200) =>
   Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -30,19 +31,19 @@ export async function GET(request: Request) {
         .all<{ alias: string; state: string | null }>();
       const learners = rows.results.map((r) => ({
         alias: r.alias,
-        state: r.state ? (JSON.parse(r.state) as Learning) : null,
+        state: r.state ? normalizeLearning(JSON.parse(r.state) as Learning) : null,
       }));
       const now = new Date().toISOString();
       dashboard = {
         count: learners.length,
-        diagnosed: learners.filter((l) => l.state?.diagnostic.length === 4)
+        diagnosed: learners.filter((l) => l.state?.diagnostic.length === diagnosticCount)
           .length,
         concepts: syllabus.concepts.map((c) => {
           const all = learners.map((l) => l.state?.mastery[c.id as ConceptId]);
           const tested = all.filter((m) => m && m.assessed > 0);
           return {
             id: c.id,
-            name: c.name,
+            name: c.name+(c.supported?" · Tested family":" · Not supported"),
             assessed: tested.length,
             unknown: all.length - tested.length,
             average: tested.length
@@ -88,14 +89,7 @@ const input = z.discriminatedUnion("operation", [
 ]);
 export async function POST(request: Request) {
   try {
-    if (
-      request.headers.get("origin") &&
-      request.headers.get("origin") !== new URL(request.url).origin
-    )
-      throw new AppError("Cross-origin request denied.", 403);
-    const raw = await request.text();
-    if (raw.length > 2000) throw new AppError("Request too large.", 413);
-    const body = input.parse(JSON.parse(raw)),
+    const body = input.parse(await readJson(request, 4000)),
       { userId } = await getLearningIdentity(request),
       db = learningDB();
     if (body.operation === "create")

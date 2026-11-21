@@ -1,21 +1,16 @@
+import { readJson, readForm, assertSameOrigin } from "../../../lib/request-security";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
 import { AppError, speak, transcribe } from "../../../lib/providers";
 
 export async function POST(request: Request) {
   try {
-    if (
-      request.headers.get("origin") &&
-      request.headers.get("origin") !== new URL(request.url).origin
-    )
-      throw new AppError("Cross-origin request denied.", 403);
+    assertSameOrigin(request);
     await getLearningIdentity(request);
-    if (Number(request.headers.get("content-length") || 0) > 2000000)
-      throw new AppError("Audio segment is too large.", 413);
     if (
       request.headers.get("content-type")?.startsWith("multipart/form-data")
     ) {
-      const form = await request.formData();
+      const form = await readForm(request, 2065536);
       const file = form.get("file");
       if (!(file instanceof File) || file.size < 44 || file.size > 2000000)
         throw new AppError("Record a short audio segment first.");
@@ -27,7 +22,7 @@ export async function POST(request: Request) {
     const { text } = z
       .object({ text: z.string().trim().min(1).max(2400) })
       .strict()
-      .parse(await request.json());
+      .parse(await readJson(request, 16000));
     return Response.json(
       { audio: await speak(text) },
       { headers: { "Cache-Control": "no-store" } },

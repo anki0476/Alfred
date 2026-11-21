@@ -1,4 +1,5 @@
 "use client";
+import {diagnosticCount} from "../lib/curriculum";
 import {WorkspaceHeader} from "./WorkspaceHeader";
 import { useEffect, useState } from "react";
 type Dashboard = {
@@ -28,7 +29,7 @@ type Data = {
 };
 export default function Classroom() {
   const [data, setData] = useState<Data | null>(null),
-    [name, setName] = useState("Algebra study group"),
+    [name, setName] = useState("Class 10 Maths study group"),
     [code, setCode] = useState(""),
     [alias, setAlias] = useState(""),
     [consent, setConsent] = useState(false),
@@ -71,7 +72,7 @@ export default function Classroom() {
       <header className="learning-heading">
         <span className="eyebrow">SEE WHERE SUPPORT HELPS</span>
         <h1>Understanding, across your class.</h1>
-        <p>Four algebra concepts. Real joined learners. No simulated scores.</p>
+        <p>CBSE Class 10 Maths. Progress reflects tested question families; mapped-only concepts remain unassessed.</p>
       </header>
       {error && (
         <p role="alert" className="learning-error">
@@ -236,7 +237,7 @@ export default function Classroom() {
               <h3>Learner participation</h3>
               {data.dashboard!.learners.map((l, i) => (
                 <p key={i}>
-                  {l.alias}: {l.diagnostic}/4 diagnostic concepts · {l.attempts}{" "}
+                  {l.alias}: {l.diagnostic}/{diagnosticCount} diagnostic concepts · {l.attempts}{" "}
                   attempts · {l.due} reviews due
                 </p>
               ))}

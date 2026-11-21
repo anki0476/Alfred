@@ -1,6 +1,8 @@
+import { readJson } from "../../../lib/request-security";
+import {generateModelQuestion,generateTeaching} from "../../../lib/server/model-tutor";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
-import { AppError, chooseAction } from "../../../lib/providers";
+import { AppError, chooseAction, openai } from "../../../lib/providers";
 import { readReasoning } from "../../../lib/adaptive-provider";
 import {
   loadLearning,
@@ -9,7 +11,6 @@ import {
 } from "../../../lib/adaptive-storage";
 import {
   syllabus,
-  generateQuestion,
   publicQuestion,
   applyAnswer,
   assess,
@@ -23,7 +24,7 @@ const json = (v: unknown, status = 200) =>
 function snapshot(row: { version: number; state: Learning }) {
   return {
     ...row,
-    state: { ...row.state, current: publicQuestion(row.state.current) },
+    state: { ...row.state, current: publicQuestion(row.state.current), attempts:row.state.attempts.map(t=>{const {teaching,...question}=t.question;return {...t,question};}) },
     syllabus,
     memory: row.state.current
       ? relevantMemory(row.state, row.state.current.concept)
@@ -50,14 +51,9 @@ const schema = z
   .strict();
 export async function POST(request: Request) {
   try {
-    if (
-      request.headers.get("origin") &&
-      request.headers.get("origin") !== new URL(request.url).origin
-    )
-      throw new AppError("Cross-origin request denied.", 403);
-    const raw = await request.text();
-    if (raw.length > 12000) throw new AppError("Explanation is too long.", 413);
-    const body = schema.parse(JSON.parse(raw)),
+    const parsedRequest=schema.safeParse(await readJson(request, 16000));
+    if(!parsedRequest.success) throw new AppError("Check the request fields.");
+    const body = parsedRequest.data,
       user = await getLearningIdentity(request),
       row = await loadLearning(user.userId);
     let s = row.state;
@@ -76,7 +72,7 @@ export async function POST(request: Request) {
     if (body.operation === "next") {
       if (s.draft)
         throw new AppError("Confirm or correct your explanation first.");
-      if (!s.current) s = { ...s, current: generateQuestion(s) };
+      if (!s.current) s = { ...s, current: await generateModelQuestion(s,openai) };
     }
     if (body.operation === "interpret") {
       if (
@@ -92,7 +88,8 @@ export async function POST(request: Request) {
         throw new AppError("This prototype supports 200 attempts per learner.");
       const interpreted = await readReasoning(s.current, body.explanation);
       const answer=body.answer ?? interpreted.answer;
-      const evidence={reason:!answer ? "unclear" as const : interpreted.reason,quote:interpreted.quote,summary:interpreted.summary};
+      const conflict=Boolean(body.answer && interpreted.answer && body.answer!==interpreted.answer);
+      const evidence={reason:!answer || conflict ? "unclear" as const : interpreted.reason,quote:interpreted.quote,summary:conflict?"Your selected answer and spoken answer differ. Please clarify which answer you intended.":interpreted.summary};
       s = {
         ...s,
         draft: {
@@ -132,13 +129,14 @@ export async function POST(request: Request) {
         },
         allowed,
       );
-      s = applyAnswer(s, s.draft, routing.choice);
+      const teaching=await generateTeaching(s,s.draft,routing.choice,openai);
+      s = applyAnswer(s, s.draft, routing.choice,undefined,teaching);
     }
     if (body.operation === "review") {
       if(s.current || s.draft) throw new AppError("Finish your current studio question before starting this review.",409);
       const attempt=s.attempts.find(t=>t.id===body.attemptId);
       if(!attempt) throw new AppError("Notebook entry not found.",404);
-      s={...s,current:generateQuestion(s,new Date().toISOString(),crypto.randomUUID(),attempt.question.concept)};
+      s={...s,current:await generateModelQuestion(s,openai,attempt.question.concept)};
     }
     if (body.operation === "correct") {
       if (!body.attemptId) throw new AppError("Choose an attempt.");
@@ -146,6 +144,7 @@ export async function POST(request: Request) {
     }
     return json(snapshot(await saveLearning(user.userId, row.version, s)));
   } catch (e) {
+    if(new URL(request.url).hostname==="127.0.0.1") console.warn("Learning validation:",e instanceof z.ZodError?JSON.stringify(e.issues):e instanceof Error?e.message:"failed");
     return failure(e);
   }
 }
@@ -156,7 +155,7 @@ function failure(e: unknown) {
         e instanceof AppError
           ? e.message
           : e instanceof z.ZodError
-            ? "Check the request fields."
+            ? "Alfred’s response did not pass validation. Your previous work is preserved; please retry."
             : "Learning request failed. Your previous work is preserved.",
     },
     e instanceof AppError ? e.status : 400,

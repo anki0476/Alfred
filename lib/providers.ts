@@ -1,3 +1,4 @@
+import {REASONING_MODEL,DECISIONS_MODEL} from "./models";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import {
@@ -7,14 +8,8 @@ import {
   type SessionState,
 } from "./pack";
 
-export class AppError extends Error {
-  constructor(
-    message: string,
-    public status = 400,
-  ) {
-    super(message);
-  }
-}
+import { AppError } from "./app-error";
+export { AppError } from "./app-error";
 
 const interpretationSchema = z
   .object({
@@ -167,7 +162,7 @@ export async function interpret(
 ): Promise<Interpretation> {
   const question = pack.questions[state.questionIndex];
   const result = await openai("responses", {
-    model: env.OPENAI_MODEL || "gpt-6-luna",
+    model: REASONING_MODEL,
     store: false,
     max_output_tokens: 6000,
     reasoning: { effort: "medium" },
@@ -245,14 +240,14 @@ export async function chooseAction(evidence: unknown, allowed: Action[]) {
     probe_zero:
       "Ask the learner to substitute zero in the original equation before diagnosing a lost-zero misconception.",
     probe_method:
-      "Ask why the method finds every solution and what makes division permissible.",
+      "Ask a fresh, focused question about the assumptions or reasoning behind the method for this concept.",
     teach:
-      "Give the supplied source explanation after a confirmed misconception or a direct request for help.",
+      "Explain the evidenced gap using the source-grounded reviewed solution, then ask the learner to explain the correction.",
     retest:
-      "Advance to the reviewed fresh application after the current solutions and supported reasoning are verified.",
+      "Generate a fresh application at an appropriate difficulty after the current answer and reasoning are supported.",
   };
   const result = await openai("decisions", {
-    model: env.DECISIONS_MODEL || "gpt-6-luna",
+    model: DECISIONS_MODEL,
     input: JSON.stringify(evidence),
     questions: [
       {

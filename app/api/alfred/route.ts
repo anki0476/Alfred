@@ -1,3 +1,5 @@
+import { readJson } from "../../../lib/request-security";
+import {REASONING_MODEL,DECISIONS_MODEL} from "../../../lib/models";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
@@ -33,8 +35,8 @@ export async function GET(request: Request) {
     const configured = {
       openai: Boolean(env.OPENAI_API_KEY?.trim()),
       sarvam: Boolean(env.SARVAM_API_KEY?.trim()),
-      decisionsModel: env.DECISIONS_MODEL || "gpt-6-luna",
-      responsesModel: env.OPENAI_MODEL || "gpt-6-luna",
+      decisionsModel: DECISIONS_MODEL,
+      responsesModel: REASONING_MODEL,
     };
     return reply({
       authenticated: user.signedIn,
@@ -50,15 +52,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    if (
-      request.headers.get("origin") &&
-      request.headers.get("origin") !== new URL(request.url).origin
-    )
-      throw new AppError("Cross-origin request denied.", 403);
     const user = await getLearningIdentity(request);
-if (Number(request.headers.get("content-length") || 0) > 20000)
-      throw new AppError("The request is too large.", 413);
-    const body = input.parse(await request.json());
+    const body = input.parse(await readJson(request, 20000));
     if (body.operation === "start")
       return reply({ session: await createSession(user.userId) });
     if (!body.sessionId) throw new AppError("A session is required.");
