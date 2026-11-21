@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MusicPlayer } from "./MusicPlayer";
 import { PopLink } from "../ui/pop-button";
 import { AnnotatedText } from "../ui/annotated-text";
 import { RetroComputer } from "./RetroComputer";
@@ -78,5 +79,5 @@ export default function LandingPage() {
       <a className="alfred-faq-start" href="/studio">Ready to think it through? <span>Start learning</span></a>
     </div>
     <footer className="alfred-faq-footer"><a href="#home" aria-label="Alfred, back to top">alfred<span>.</span></a><p>A little curiosity goes a long way.</p><a href="#home">Back to top</a></footer>
-  </section></>;
+  </section><MusicPlayer active={true}/></>;
 }
