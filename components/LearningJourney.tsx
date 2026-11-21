@@ -4,6 +4,7 @@ import {WorkspaceHeader} from "./WorkspaceHeader";
 import { useEffect, useRef, useState } from "react";
 import {
   syllabus,
+  diagnosticCount,
   masteryLabel,
   type Learning,
   type Question,
@@ -18,6 +19,12 @@ type Data = {
   };
   memory: { at: string; quote: string; outcome: string; feedback: string }[];
 };
+const graphDepth:Record<string,number>={};
+function depth(id:string):number {if(graphDepth[id]!==undefined)return graphDepth[id];const c=syllabus.concepts.find(c=>c.id===id)!;return graphDepth[id]=c.prerequisites.length?1+Math.max(...c.prerequisites.map(depth)):0;}
+const graphRows:Record<number,number>={};
+const graphNodes=syllabus.concepts.map((c,i)=>{const d=depth(c.id),row=graphRows[d]||0;graphRows[d]=row+1;return {...c,number:i+1,x:45+d*110,y:30+row*52};});
+const graphHeight=Math.max(...graphNodes.map(n=>n.y))+30;
+const graphWidth=Math.max(...graphNodes.map(n=>n.x))+55;
 export default function LearningJourney() {
   const [data, setData] = useState<Data | null>(null),
     [answer, setAnswer] = useState(""),
@@ -147,8 +154,8 @@ export default function LearningJourney() {
         <span className="eyebrow">EXPLAIN · CHECK · REVISIT</span>
         <h1>Your understanding, connected.</h1>
         <p>{syllabus.title}</p>
-        <p className="learning-muted">{syllabus.scope}</p></div><div className="studio-mascot learning-mascot"><RetroComputer sound={false} faceOnly /></div>
-      </header>
+        <p className="learning-muted">{syllabus.scope} <a href={syllabus.sourceUrl} target="_blank" rel="noreferrer">Official syllabus</a></p>
+      </div><div className="studio-mascot learning-mascot"><RetroComputer sound={false} faceOnly /></div></header>
       {error && (
         <div role="alert" className="learning-error">
           {error}{" "}
@@ -164,11 +171,11 @@ export default function LearningJourney() {
           <section className="learning-card">
             <div className="learning-row">
               <h2>
-                {s!.diagnostic.length < 4
+                {s!.diagnostic.length < diagnosticCount
                   ? "Start with what you know"
                   : "Your learning map"}
               </h2>
-              <span>Diagnostic: {s!.diagnostic.length} / 4 concepts</span>
+              <span>Diagnostic: {s!.diagnostic.length} / {diagnosticCount} supported concepts</span>
             </div>
             <p className="learning-muted">
               Connections show prerequisites. Estimates use confirmed answer
@@ -179,45 +186,12 @@ export default function LearningJourney() {
             <div
               className="learning-graph"
               role="img"
-              aria-label="Factorisation leads to zero-product rule; zero-product rule leads to valid division and completeness; valid division also leads to completeness."
+              aria-label="Full CBSE Class 10 Maths prerequisite graph. Numbered nodes match the concept cards below; solid nodes have AI-guided text practice and outlined nodes are mapped only."
             >
-              <svg viewBox="0 0 800 100">
-                <defs>
-                  <marker
-                    id="graph-arrow"
-                    markerWidth="8"
-                    markerHeight="8"
-                    refX="7"
-                    refY="4"
-                    orient="auto"
-                  >
-                    <path d="M0 0L8 4L0 8" fill="currentColor" />
-                  </marker>
-                </defs>
-                <g
-                  stroke="currentColor"
-                  fill="none"
-                  markerEnd="url(#graph-arrow)"
-                >
-                  <path d="M150 40H235" />
-                  <path d="M350 40H435" />
-                  <path d="M550 40H635" />
-                  <path d="M300 55Q500 120 685 55" />
-                </g>
-                <g fill="currentColor" textAnchor="middle" fontSize="14">
-                  <text x="90" y="45">
-                    Factorisation
-                  </text>
-                  <text x="295" y="45">
-                    Zero product
-                  </text>
-                  <text x="495" y="45">
-                    Valid division
-                  </text>
-                  <text x="710" y="45">
-                    Completeness
-                  </text>
-                </g>
+              <svg viewBox={`0 0 ${graphWidth} ${graphHeight}`}>
+                <defs><marker id="graph-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="currentColor"/></marker></defs>
+                <g stroke="currentColor" fill="none" opacity="0.3" markerEnd="url(#graph-arrow)">{graphNodes.flatMap(node=>node.prerequisites.map(id=>{const from=graphNodes.find(n=>n.id===id)!;return <path key={id+node.id} d={`M${from.x+16} ${from.y}L${node.x-18} ${node.y}`}/>;}))}</g>
+                {graphNodes.map(node=><g key={node.id}><title>{node.number}. {node.name}: {node.supported?"AI-guided text practice":"not supported"}. Prerequisites: {node.prerequisites.map(id=>syllabus.concepts.find(c=>c.id===id)!.name).join(", ")||"none in this map"}</title><circle cx={node.x} cy={node.y} r="16" fill={node.supported?"var(--accent)":"var(--background)"} stroke="currentColor"/><text x={node.x} y={node.y+5} textAnchor="middle" fontSize="13" fill={node.supported?"white":"currentColor"}>{node.number}</text></g>)}
               </svg>
             </div>
             <div className="concept-grid">
@@ -232,7 +206,7 @@ export default function LearningJourney() {
                         : "concept-node"
                     }
                   >
-                    <h3>{c.name}</h3>
+                    <h3>{syllabus.concepts.indexOf(c)+1}. {c.name}</h3><small>{c.unit} · {c.supported ? "AI-guided · text practice" : "Not supported — mapped only"}</small><small>{c.coverage}</small>
                     <small>
                       {c.prerequisites.length
                         ? "Builds on " +
@@ -251,7 +225,7 @@ export default function LearningJourney() {
                       aria-label={c.name + " evidence estimate"}
                     />
                     <strong>
-                      {masteryLabel(m)}{" "}
+                      {c.supported ? masteryLabel(m) : "Not assessed · unavailable"}{" "}
                       {m.assessed > 0 && "· " + Math.round(m.score * 100) + "%"}
                     </strong>
                     <small>
@@ -269,7 +243,7 @@ export default function LearningJourney() {
                     <small>
                       {m.dueAt
                         ? "Review " + new Date(m.dueAt).toLocaleString()
-                        : "Review scheduled after assessment"}
+                        : c.supported ? "Review scheduled after assessment" : "No assessment or review available"}
                     </small>
                   </article>
                 );
@@ -284,13 +258,13 @@ export default function LearningJourney() {
               <>
                 <h2>
                   {s!.diagnostic.length === 0
-                    ? "A four-question starting point"
-                    : s!.diagnostic.length < 4
+                    ? "A baseline across supported concepts"
+                    : s!.diagnostic.length < diagnosticCount
                       ? "Continue your diagnostic"
                       : "Choose the next useful question"}
                 </h2>
                 <p>
-                  {s!.diagnostic.length < 4
+                  {s!.diagnostic.length < diagnosticCount
                     ? "One question per concept, with your reasoning. Unclear explanations get another chance before they count."
                     : "Alfred prioritises follow-up probes, overdue reviews, weak concepts and their prerequisites."}
                 </p>
@@ -301,7 +275,7 @@ export default function LearningJourney() {
                 >
                   {busy
                     ? "Preparing…"
-                    : s!.diagnostic.length < 4
+                    : s!.diagnostic.length < diagnosticCount
                       ? "Continue diagnostic"
                       : "Start targeted practice / due review"}
                 </button>
@@ -451,15 +425,14 @@ export default function LearningJourney() {
           <section className="learning-card">
             <h2>Study notes</h2>
             <p className="learning-muted">
-              Authored notes for this mini-syllabus. Independent subject-expert
-              review is still pending.
+              Your latest AI-guided feedback for each concept. Alfred uses CBSE source context and your confirmed explanations.
             </p>
             {syllabus.concepts.map((c) => (
               <details key={c.id}>
                 <summary>
                   {c.name} · {c.source}
                 </summary>
-                <p>{c.lesson}</p>
+                <p>{s!.attempts.filter(t=>t.question.concept===c.id).at(-1)?.feedback || c.coverage}</p>
               </details>
             ))}
           </section>
@@ -518,4 +491,3 @@ export default function LearningJourney() {
     </main></div>
   );
 }
-

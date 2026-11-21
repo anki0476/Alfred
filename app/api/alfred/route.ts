@@ -1,4 +1,5 @@
 import { readJson } from "../../../lib/request-security";
+import {REASONING_MODEL,DECISIONS_MODEL} from "../../../lib/models";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
@@ -34,8 +35,8 @@ export async function GET(request: Request) {
     const configured = {
       openai: Boolean(env.OPENAI_API_KEY?.trim()),
       sarvam: Boolean(env.SARVAM_API_KEY?.trim()),
-      decisionsModel: env.DECISIONS_MODEL || "gpt-6-luna",
-      responsesModel: env.OPENAI_MODEL || "gpt-6-luna",
+      decisionsModel: DECISIONS_MODEL,
+      responsesModel: REASONING_MODEL,
     };
     return reply({
       authenticated: user.signedIn,

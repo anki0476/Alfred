@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   Pause,
 } from "lucide-react";
+import {syllabus} from "../../lib/curriculum";
 import type {Learning,Question} from "../../lib/adaptive";
 import { pack, type Session, type Turn } from "../../lib/pack";
 import { notebook } from "../../lib/learning";
@@ -117,7 +118,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
   function adopt(row:{version:number;state:Learning}) {
     setLearning(row); const a=row.state;
     const interpretation={summary:a.draft?.evidence.summary||"",steps:[],solutions:[],solutionQuote:"",complete:false,method:"other" as const,methodQuote:"",zeroCase:"not_discussed" as const,zeroQuote:"",ambiguous:a.draft?.evidence.reason==="unclear",clarification:"Explain this step more clearly before assessment."};
-    const turns:Turn[]=a.attempts.map(t=>({id:t.id,transcript:t.explanation,interpretation:{...interpretation,summary:t.evidence.summary},questionIndex:0,phase:"explain",feedback:t.feedback,action:t.action as Turn['action'],evidenceStatus:t.outcome,verification:{status:"Reasoning assessed against verified question",expected:[],proposed:[],missing:[],extra:[],steps:[],complete:false,lostZero:false},decision:{suggested:t.action,applied:t.action as Turn['action'],confidence:null},sourceIds:[],createdAt:t.at}));
+    const turns:Turn[]=a.attempts.map(t=>({id:t.id,transcript:t.explanation,interpretation:{...interpretation,summary:t.evidence.summary},questionIndex:0,phase:"explain",feedback:t.feedback,action:t.action as Turn['action'],evidenceStatus:t.outcome,verification:{status:"Reasoning assessed with source context and model review",expected:[],proposed:[],missing:[],extra:[],steps:[],complete:false,lostZero:false},decision:{suggested:t.action,applied:t.action as Turn['action'],confidence:null},sourceIds:[],createdAt:t.at}));
     const mapped:Session={id:"shared-learning",version:row.version,state:{questionIndex:0,phase:a.current?"explain":"complete",draft:a.draft?{id:a.draft.id,transcript:a.draft.explanation,interpretation}:null,turns}};
     setSession(!a.current&&!a.attempts.length?null:mapped);if(a.draft){setText(a.draft.explanation);setSelectedAnswer(a.draft.answer);}return mapped;
   }
@@ -403,7 +404,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     }
   }
   const state = session?.state;
-  const currentQuestion=learning?.state.current;
+  const currentQuestion=learning?.state.current || learning?.state.attempts.at(-1)?.question;
+  const viewPack=unified?{version:"2026–27",title:syllabus.title,scope:syllabus.scope,sources:syllabus.concepts.filter(c=>!currentQuestion || c.id===currentQuestion.concept).map(c=>({id:c.id,title:c.name+" · "+c.source,text:learning?.state.attempts.filter(t=>t.question.concept===c.id).at(-1)?.feedback || c.coverage})),concepts:syllabus.concepts.map(c=>({id:c.id,title:c.name,prerequisite:c.prerequisites.map(id=>syllabus.concepts.find(x=>x.id===id)?.name||id).join(", ")||"no prerequisites in this map"}))}:pack;
   const question = unified && currentQuestion ? {display:currentQuestion.equation.replaceAll("*"," · ").replaceAll("^2","²"),prompt:currentQuestion.prompt} : pack.questions[state?.questionIndex || 0];
   const draft = state?.draft;
   const latest = state?.turns.at(-1);
@@ -413,7 +415,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     desc: turn.feedback, chapters: [pack.questions[turn.questionIndex].display, turn.transcript],
     images: { front: "/images/mistake-notebook-cover.png" }, spineBg: "#b97558", spineInk: "#f5f2e8", backBg: "#e8e7da",
   })), [state]);
-  const currentPrompt = latest?.feedback || question.prompt;
+  const currentPrompt = unified && learning?.state.current ? question.prompt : latest?.feedback || question.prompt;
   const disabled = Boolean(busy) || paused;
   const canRecord = Boolean(
     session &&
@@ -581,7 +583,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                     ? "RECALL PRACTICE"
                     : "TODAY’S QUESTION"}
               </span>
-              <span className="subject-tag">Real numbers</span>
+              <span className="subject-tag">{currentQuestion ? syllabus.concepts.find(c=>c.id===currentQuestion.concept)?.unit : "Class 10 Maths"}</span>
             </div>
             <h2 id="question-title" className="equation">
               {question.display}
@@ -589,7 +591,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             <p>{question.prompt}</p>
             <div className="question-footer">
               <span>
-                <ShieldCheck size={16} /> Exact solution checks
+                <ShieldCheck size={16} /> Source-reviewed practice
               </span>
               <button
                 className="text-button"
@@ -979,15 +981,14 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             {panel === "sources" && (
               <>
                 <span className="eyebrow">
-                  ALGEBRA PACK · VERSION {pack.version}
+                  {unified ? "CBSE MATHEMATICS" : "ALGEBRA PACK"} · VERSION {viewPack.version}
                 </span>
-                <h3>{pack.title}</h3>
-                <p className="panel-intro">{pack.scope}</p>
+                <h3>{viewPack.title}</h3>
+                <p className="panel-intro">{viewPack.scope}</p>
                 <div className="scope-note">
-                  These are authored study notes for the prototype.
-                  Subject-expert review is still pending.
+                  {unified ? "Teaching is generated from CBSE source context and your confirmed explanations. AI review is not a guarantee of correctness." : "These are authored notes from the earlier algebra prototype."}
                 </div>
-                {pack.sources.map((source) => (
+                {viewPack.sources.map((source) => (
                   <article className="source-card" key={source.id}>
                     <span className="source-chip">{source.id}</span>
                     <h3>{source.title}</h3>
@@ -995,7 +996,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                   </article>
                 ))}
                 <h3>Concept connections</h3>
-                {pack.concepts.map((concept) => (
+                {viewPack.concepts.map((concept) => (
                   <p className="concept-line" key={concept.id}>
                     <span>{concept.title}</span>
                     <small>

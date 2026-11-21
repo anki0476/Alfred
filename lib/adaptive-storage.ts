@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { AppError } from "./providers";
-import { initialLearning, type Learning } from "./adaptive";
+import { initialLearning, normalizeLearning, type Learning } from "./adaptive";
 export type LearnerRow = { user_id: string; version: number; state: string };
 export function learningDB() {
   if (!env.DB) throw new AppError("Learning storage is unavailable.", 503);
@@ -21,7 +21,7 @@ export async function loadLearning(user: string) {
     .first<LearnerRow>();
   if (!row)
     throw new AppError("Your learning record could not be loaded.", 503);
-  return { version: row.version, state: JSON.parse(row.state) as Learning };
+  return { version: row.version, state: normalizeLearning(JSON.parse(row.state) as Learning) };
 }
 export async function saveLearning(
   user: string,
