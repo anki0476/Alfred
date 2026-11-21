@@ -118,8 +118,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
   function adopt(row:{version:number;state:Learning}) {
     setLearning(row); const a=row.state;
     const interpretation={summary:a.draft?.evidence.summary||"",steps:[],solutions:[],solutionQuote:"",complete:false,method:"other" as const,methodQuote:"",zeroCase:"not_discussed" as const,zeroQuote:"",ambiguous:a.draft?.evidence.reason==="unclear",clarification:"Explain this step more clearly before assessment."};
-    const turns:Turn[]=a.attempts.map(t=>({id:t.id,transcript:t.explanation,interpretation:{...interpretation,summary:t.evidence.summary},questionIndex:0,phase:"explain",feedback:t.feedback,action:t.action as Turn['action'],evidenceStatus:t.outcome,verification:{status:"Reasoning assessed with source context and model review",expected:[],proposed:[],missing:[],extra:[],steps:[],complete:false,lostZero:false},decision:{suggested:t.action,applied:t.action as Turn['action'],confidence:null},sourceIds:[],createdAt:t.at}));
-    const mapped:Session={id:"shared-learning",version:row.version,state:{questionIndex:0,phase:a.current?"explain":"complete",draft:a.draft?{id:a.draft.id,transcript:a.draft.explanation,interpretation}:null,turns}};
+    const turns:Turn[]=a.attempts.map(t=>({id:t.id,transcript:t.explanation,interpretation:{...interpretation,summary:t.evidence.summary},questionIndex:0,phase:"explain",feedback:t.discussion?.at(-1)?.feedback||t.feedback,action:t.action as Turn['action'],evidenceStatus:t.outcome,verification:{status:"Reasoning assessed with source context and model review",expected:[],proposed:[],missing:[],extra:[],steps:[],complete:false,lostZero:false},decision:{suggested:t.action,applied:t.action as Turn['action'],confidence:null},sourceIds:[],createdAt:t.at}));
+    const mapped:Session={id:"shared-learning",version:row.version,state:{questionIndex:0,phase:"explain",draft:a.draft?{id:a.draft.id,transcript:a.draft.explanation,interpretation}:null,turns}};
     setSession(!a.current&&!a.attempts.length?null:mapped);if(a.draft){setText(a.draft.explanation);setSelectedAnswer(a.draft.answer);}return mapped;
   }
   async function refresh() {
@@ -663,6 +663,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                   </div>
                 </section>
               )}
+              {unified && !learning?.state.current && !draft && learning?.state.attempts.length ? <div className="button-row"><button className="secondary-button" disabled={disabled || recording || transcribing} onClick={()=>void start()}>Continue practice</button><a className="text-button" href="/notebook">Review notebook</a></div> : null}
               {state?.phase === "complete" && !draft ? (
                 <section className="completion">
                   <span className="completion-icon">

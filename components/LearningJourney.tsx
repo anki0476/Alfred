@@ -131,7 +131,7 @@ export default function LearningJourney() {
                 <summary>
                   {c.name} · {c.source}
                 </summary>
-                <p>{s!.attempts.filter(t=>t.question.concept===c.id).at(-1)?.feedback || c.coverage}</p>
+                <p>{s!.attempts.filter(t=>t.question.concept===c.id).at(-1)?.feedback || "No feedback yet."}</p>
               </details>
             ))}
           </section>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {initialLearning,publicQuestion,applyAnswer,correctAttempt,type Draft} from "../lib/adaptive";
-import {generateModelQuestion,generateTeaching,type ModelCall} from "../lib/server/model-tutor";
+import {initialLearning,appendDiscussion,publicQuestion,applyAnswer,correctAttempt,type Draft} from "../lib/adaptive";
+import {generateModelQuestion,generateTeaching,continueDiscussion,type ModelCall} from "../lib/server/model-tutor";
 import {sourcesFor,validateCitations} from "../lib/server/cbse-sources";
 import {verifyChecks} from "../lib/server/question-checks";
 const source=sourcesFor("factor").find(p=>p.kind==="syllabus")!;
@@ -58,3 +58,18 @@ test("teaching is audited and stored feedback survives correction replay",async(
  const rebuilt=correctAttempt(s,second.id);assert.equal(rebuilt.attempts[0].feedback,teaching.feedback);
 });
 
+
+test("follow-up replies persist without awarding mastery or clearing notebook evidence",async()=>{
+ const s=initialLearning();s.current=await generateModelQuestion(s,fake());
+ const d:Draft={id:crypto.randomUUID(),questionId:s.current.id,answer:s.current.expected,explanation:"Expanding x times x minus five gives both terms.",evidence:{reason:"supported",quote:"both terms",summary:"Checks the expansion"}};
+ const assessed=applyAnswer(s,d,"retest");
+ const before=structuredClone(assessed.mastery);
+ const feedback=await continueDiscussion(assessed,"I would check both cross terms and the constant.",fake({discussion_reply:{feedback:"Yes. Compare the combined cross terms with the original middle term and check the constant product."}}));
+ const next=appendDiscussion(assessed,"reply-one","I check each term",feedback);
+ assert.deepEqual(next.mastery,before);assert.equal(next.attempts.length,1);
+ assert.equal(next.attempts[0].discussion?.length,1);assert.equal(next.draft,null);
+ assert.equal(next.attempts[0].feedback,assessed.attempts[0].feedback);
+ assert.deepEqual(appendDiscussion(next,"reply-one","duplicate",feedback),next);
+ assert.equal(assessed.attempts[0].discussion,undefined);
+ await assert.rejects(()=>continueDiscussion(assessed,"My answer",fake({discussion_reply:{feedback:"This is an incorrect mathematical assertion."},discussion_review:{approved:false,reason:"Wrong maths"}})));
+});

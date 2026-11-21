@@ -1,5 +1,5 @@
 import { readJson } from "../../../lib/request-security";
-import {generateModelQuestion,generateTeaching} from "../../../lib/server/model-tutor";
+import {generateModelQuestion,generateTeaching,continueDiscussion} from "../../../lib/server/model-tutor";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
 import { AppError, chooseAction, openai } from "../../../lib/providers";
@@ -13,6 +13,7 @@ import {
   syllabus,
   publicQuestion,
   applyAnswer,
+  appendDiscussion,
   assess,
   correctAttempt,
   relevantMemory,
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
     let s = row.state;
     if (
       body.operation === "confirm" &&
-      s.attempts.some((t) => t.id === body.requestId)
+      s.attempts.some((t) => t.id === body.requestId || t.discussion?.some(r=>r.id===body.requestId))
     )
       return json(snapshot(row));
     if (body.operation === "interpret" && s.draft?.id === body.requestId)
@@ -74,7 +75,11 @@ export async function POST(request: Request) {
         throw new AppError("Confirm or correct your explanation first.");
       if (!s.current) s = { ...s, current: await generateModelQuestion(s,openai) };
     }
-    if (body.operation === "interpret") {
+    if (body.operation === "interpret" && !s.current && s.attempts.length) {
+      if(!body.explanation || !body.requestId) throw new AppError("Explain your thinking first.");
+      if(s.draft) throw new AppError("Confirm or correct your explanation first.");
+      s={...s,draft:{id:body.requestId,questionId:s.attempts.at(-1)!.question.id,answer:"",explanation:body.explanation,evidence:{reason:"unclear",quote:body.explanation,summary:body.explanation}}};
+    } else if (body.operation === "interpret") {
       if (
         !s.current ||
         !body.explanation ||
@@ -102,7 +107,11 @@ export async function POST(request: Request) {
       };
     }
     if (body.operation === "discard") s = { ...s, draft: null };
-    if (body.operation === "confirm") {
+    if (body.operation === "confirm" && !s.current) {
+      if(!s.draft || s.draft.id!==body.requestId) throw new AppError("This reply is no longer current.");
+      const feedback=await continueDiscussion(s,s.draft.explanation,openai);
+      s=appendDiscussion(s,s.draft.id,s.draft.explanation,feedback);
+    } else if (body.operation === "confirm") {
       if (!s.draft || s.draft.id !== body.requestId || !s.current)
         throw new AppError("This interpretation is no longer current.");
       const assessment = assess(

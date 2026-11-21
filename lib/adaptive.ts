@@ -33,6 +33,7 @@ export type Mastery = {
   confirmed: boolean;
 };
 export type Attempt = {
+  discussion?: {id:string;explanation:string;feedback:string;at:string}[];
   id: string;
   question: Question;
   answer: string;
@@ -294,4 +295,14 @@ export function relevantMemory(s: Learning, id: ConceptId) {
       outcome: t.outcome,
       feedback: t.feedback,
     }));
+}
+
+export function appendDiscussion(s:Learning,id:string,explanation:string,feedback:string):Learning {
+ if(s.current || !s.attempts.length) throw new Error("No completed question to discuss");
+ if(s.attempts.some(t=>t.discussion?.some(r=>r.id===id))) return s;
+ const next=structuredClone(s),attempt=next.attempts.at(-1)!;
+ if((attempt.discussion?.length||0)>=30) throw new Error("Start a fresh practice question to continue");
+ attempt.discussion=[...(attempt.discussion||[]),{id,explanation,feedback,at:new Date().toISOString()}];
+ next.draft=null;
+ return next;
 }

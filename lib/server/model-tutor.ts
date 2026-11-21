@@ -83,3 +83,13 @@ export async function generateTeaching(s:Learning,d:Draft,action:string,call:Mod
  if(!review.approved) throw new Error("Teaching review did not pass");
  return {feedback:result.feedback,source:result.citations.length?sourceLabel(result.citations,sources):q.teaching?.source||concept(q.concept).source};
 }
+
+export async function continueDiscussion(s:Learning,explanation:string,call:ModelCall) {
+ const attempt=s.attempts.at(-1)!;
+ const context={question:attempt.question.prompt,solution:attempt.question.teaching?.solution,rubric:attempt.question.teaching?.rubric,initialExplanation:attempt.explanation,feedback:attempt.feedback,discussion:attempt.discussion||[],reply:explanation,sources:sourcesFor(attempt.question.concept)};
+ const result=z.object({feedback:z.string().min(10).max(1600)}).strict().parse(await structured(call,"discussion_reply",
+ sourceRules+" Continue the existing Alfred tutoring conversation. Answer the student's reply to your last follow-up, not the original multiple-choice question again. Explain specific reasoning gaps patiently or acknowledge justified reasoning. Ask at most one useful conceptual follow-up. Stay with the reviewed example and Class 10 level; do not invent unchecked numerical examples. Do not claim this discussion changed mastery, resolved a notebook mistake, or proved retention: fresh assessed practice does that. When ready, suggest Continue practice. Keep under 120 words.",context,object({feedback:string})));
+ const review=z.object({approved:z.boolean(),reason:z.string()}).strict().parse(await structured(call,"discussion_review",sourceRules+" Audit this tutoring reply against the reviewed solution and the actual conversation. Reject mathematical errors, invented learner mistakes, unsupported numerical claims, or claims of mastery/retention updates.",{...context,proposedFeedback:result.feedback},object({approved:boolean,reason:string})));
+ if(!review.approved) throw new Error("Follow-up review did not pass");
+ return result.feedback;
+}

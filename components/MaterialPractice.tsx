@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, Sparkles } from "lucide-react";
-import { z } from "zod";
-import { materialQuestionSchema, materialFeedbackSchema, type MaterialPracticeState, type PracticeResult } from "../lib/material-practice";
+
+import { savedMaterialPracticeSchema, type MaterialPracticeState, type PracticeResult } from "../lib/material-practice";
 import type { Material } from "./MaterialsLibrary";
 
 const empty: MaterialPracticeState = { questions: [], answers: [], feedback: [], index: 0 };
-const savedSchema = z.object({ questions: z.array(materialQuestionSchema).max(3), answers: z.array(z.string().max(10000)).max(3), feedback: z.array(materialFeedbackSchema.nullable()).max(3), index: z.number().int().min(0).max(2) });
 const assessmentLabels = { supported: "Supported by your material", partly_supported: "A good start—keep explaining", needs_revision: "A point to revisit", not_enough_evidence: "Let’s clarify your reasoning" };
 
 export function MaterialPractice({ material, onClose, onRead }: { material: Material; onClose: () => void; onRead: () => void }) {
@@ -21,7 +20,7 @@ export function MaterialPractice({ material, onClose, onRead }: { material: Mate
   const lock = useRef(false);
   const storageKey = `alfred-material-practice:${material.id}`;
   useEffect(() => {
-    try { const saved = localStorage.getItem(storageKey); if (saved) setState(savedSchema.parse(JSON.parse(saved))); }
+    try { const saved = localStorage.getItem(storageKey); if (saved) setState(savedMaterialPracticeSchema.parse(JSON.parse(saved))); }
     catch { setNotice("Saved practice could not be loaded. You can start a new set below."); }
     setLoaded(true);
     return () => { controller.current?.abort(); };

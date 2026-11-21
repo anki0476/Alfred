@@ -60,3 +60,5 @@ export function validatePracticeResult(result: unknown, operation: string, sourc
   if (value.feedback && value.feedback.assessment !== "not_enough_evidence" && !value.feedback.evidence.length) throw new Error("Feedback is missing source evidence.");
   return value;
 }
+
+export const savedMaterialPracticeSchema = z.object({ questions: z.array(materialQuestionSchema).max(3), answers: z.array(z.string().max(10000)).max(3), feedback: z.array(materialFeedbackSchema.nullable()).max(3), index: z.number().int().min(0).max(2) }).refine(value => value.answers.length === value.questions.length && value.feedback.length === value.questions.length && (value.questions.length ? value.index < value.questions.length : value.index === 0), "Saved practice is incomplete or has an invalid question index.");
