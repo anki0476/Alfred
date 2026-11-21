@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MeetAlfred } from "./MeetAlfred";
 import { MusicPlayer } from "./MusicPlayer";
 import { PopLink } from "../ui/pop-button";
@@ -9,6 +9,7 @@ import { RetroComputer } from "./RetroComputer";
 import "./landing.css";
 
 export default function LandingPage() {
+  const [meetPose, setMeetPose] = useState({ x: 0, y: 0, height: 850 });
   const [meeting, setMeeting] = useState(false);
   const [sound, setSound] = useState(false);
   const [intro, setIntro] = useState(0);
@@ -16,7 +17,7 @@ export default function LandingPage() {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (panel) dialog.current?.showModal(); else dialog.current?.close(); }, [panel]);
 
-  return <div className={`alfred-experience ${meeting ? "is-meeting" : ""}`}><main className="alfred-landing" id="home">
+  return <div className={`alfred-experience ${meeting ? "is-meeting" : ""}`} style={{ "--meet-x": `${meetPose.x}px`, "--meet-y": `${meetPose.y}px`, "--meet-height": `${meetPose.height}px` } as CSSProperties}><main className="alfred-landing" id="home">
     <a className="alfred-skip" href="#start-learning">Skip to start learning</a>
     <header className="alfred-header">
       <div className="alfred-identity">
@@ -28,7 +29,7 @@ export default function LandingPage() {
       <nav className="alfred-nav" aria-label="Main navigation">
         <a href="#home" aria-current="page" onClick={() => setPanel(null)}>Home</a>
         <button onClick={() => setPanel("how")}>How it works</button>
-        <button onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); setMeeting(true); }}>Meet Alfred</button>
+        <button onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); const scene = document.querySelector(".alfred-centerpiece")!.getBoundingClientRect(); const hero = document.querySelector(".alfred-landing")!.getBoundingClientRect(); const mobile = window.innerWidth <= 760; setMeetPose({x: window.innerWidth * (mobile ? .5 : .28) - (scene.left + scene.width / 2), y: window.innerHeight * (mobile ? .21 : .48) - (scene.top + scene.height / 2), height: hero.height}); setMeeting(true); }}>Meet Alfred</button>
         <a href="#faq">FAQ</a>
         <a href="/studio" className="alfred-nav-study">Study studio <span aria-hidden="true">↗</span></a>
       </nav>
