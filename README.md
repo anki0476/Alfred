@@ -4,6 +4,8 @@ A working core of Alfred for the real equation family x² = kx. The app uses GPT
 
 ## Run locally
 
+The homepage at `/` contains the interactive computer mascot, introduction and FAQ. Start learning opens `/studio`, with saved learning sessions and the always-visible voice notch. `/welcome` redirects to the homepage. Sign-in from the studio returns to `/studio`.
+
 1. Install dependencies with `npm ci`.
 2. Copy `.env.example` to `.dev.vars` and configure your keys. This file is ignored by Git.
 3. Run `npm run build` once to generate the local Worker configuration.

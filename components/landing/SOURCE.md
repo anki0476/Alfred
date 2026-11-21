@@ -4,4 +4,4 @@ The interactive computer is adapted at the user's request from Ankit Shrivastava
 
 The surrounding design follows that portfolio's homepage composition. Copy, controls and responsive layout are adapted for Alfred.
 
-The page lives at `/welcome` while the core-feature chat owns `app/page.tsx`. `LandingPage` is self-contained and can become the home page when the study studio is assigned its final route. Its study links currently point to `/`, the core study screen. Styles are scoped to `.alfred-landing`; only the `three` and `@types/three` dependencies are shared additions.
+The landing page is served at `/`, and all study entry points lead to `/studio`. The former `/welcome` preview route redirects to `/`. Landing and FAQ styles use the `alfred-` prefix; the studio retains its own styling and voice controls.

@@ -25,7 +25,7 @@ export default function LandingPage() {
         <button onClick={() => setPanel("how")}>How it works</button>
         <button onClick={() => setPanel("about")}>Meet Alfred</button>
         <a href="#faq">FAQ</a>
-        <a href="/" className="alfred-nav-study">Study studio <span aria-hidden="true">↗</span></a>
+        <a href="/studio" className="alfred-nav-study">Study studio <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
@@ -36,7 +36,7 @@ export default function LandingPage() {
 
     <div className="alfred-start" id="start-learning">
       <p className="alfred-keyboard-hint"><span aria-hidden="true">⌨</span> Go on, say hello. Press a key.</p>
-      <a className="alfred-primary" href="/">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></a>
+      <a className="alfred-primary" href="/studio">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></a>
       <p className="alfred-start-note">Think out loud. Take it one idea at a time.</p>
     </div>
 
@@ -59,7 +59,7 @@ export default function LandingPage() {
         <section><span aria-hidden="true">⌘</span><div><h3>Make your thinking clear</h3><p>Check what Alfred understood before it looks at your reasoning. A good question can uncover a missed assumption.</p></div></section>
         <section><span aria-hidden="true">✧</span><div><h3>Give it another go</h3><p>Refine your explanation, then try a fresh problem. The study studio keeps your learning evidence in view.</p></div></section>
       </div> : <div className="alfred-about-copy"><p>Alfred is a curious computer with a simple idea: explaining something helps you understand it.</p><p>Bring your unfinished thinking, your “wait, why?” moments, and the steps you’re not quite sure about. There’s room to work it out here.</p><p className="alfred-about-prompt">Try hovering over my screen. I’m listening.</p></div>}
-      <a className="alfred-primary" href="/">Let’s start learning <span className="alfred-enter" aria-hidden="true">↵</span></a>
+      <a className="alfred-primary" href="/studio">Let’s start learning <span className="alfred-enter" aria-hidden="true">↵</span></a>
     </dialog>
   </main>
   <section className="alfred-faq" id="faq" aria-labelledby="alfred-faq-title">
@@ -73,7 +73,7 @@ export default function LandingPage() {
         ["What if Alfred misunderstands me?", "You get a confirmation step before your explanation is assessed. Edit the transcript or interpretation until it matches what you meant, then continue. You can also correct an earlier explanation in the study studio."],
         ["Can Alfred make mistakes?", "Yes. Alfred uses AI to interpret explanations and choose follow-up questions. Mathematical checks support the current algebra exercises, but you should still review the reasoning and compare it with your course material when something seems wrong."],
       ].map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true"/></summary><p>{answer}</p></details>)}
-      <a className="alfred-faq-start" href="/">Ready to think it through? <span>Start learning</span></a>
+      <a className="alfred-faq-start" href="/studio">Ready to think it through? <span>Start learning</span></a>
     </div>
     <footer className="alfred-faq-footer"><a href="#home" aria-label="Alfred, back to top">alfred<span>.</span></a><p>A little curiosity goes a long way.</p><a href="#home">Back to top</a></footer>
   </section></>;
