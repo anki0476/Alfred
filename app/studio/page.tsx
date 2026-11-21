@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { MaterialsLibrary } from "../../components/MaterialsLibrary";
+import { RetroComputer } from "../../components/landing/RetroComputer";
+import { VoiceOrb } from "../../components/VoiceOrb";
 import { NotebookReader } from "../../components/NotebookReader";
 import { BooksShowcase } from "../../components/ui/books-showcase";
 import {
@@ -484,9 +486,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             className={`voice-notch ${recording ? "is-listening" : ""} ${voiceActive ? "is-active" : ""}`}
             style={{ "--voice-level": level } as CSSProperties}
           >
-            <span className="notch-avatar" aria-hidden="true">
-              a
-            </span>
+            <VoiceOrb listening={recording} />
             <span className="notch-label" role="status">
               {voiceLabel}
             </span>
@@ -530,11 +530,12 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
         </div>
         }
         <div className="studio">
-          <div className="intro">
+          <div className="intro intro-with-mascot">
             <span className="eyebrow">TEACH TO UNDERSTAND</span>
             <h1>Let’s hear your thinking.</h1>
             <p>Take your time. Explain it in your own words.</p>
             <a className="material-studio-link" href="/materials">Practise with your uploaded materials →</a>
+            <div className="studio-mascot"><RetroComputer sound={false} faceOnly listening={recording} voiceLevel={level} /></div>
           </div>
           {!bootstrap && !error && (
             <div className="notice">Opening your study studio…</div>
