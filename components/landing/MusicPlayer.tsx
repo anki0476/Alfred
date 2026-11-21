@@ -16,6 +16,10 @@ export function MusicPlayer({ active }: { active: boolean }) {
     const element = audio.current!;
     const controller = new MusicPlayback(element, { ...initial }, saveMusicState, () => setPlaying(false));
     playback.current = controller;
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('alfred-music') : null;
+    const claim = () => channel?.postMessage('playing');
+    if (channel) channel.onmessage = () => controller.stop();
+    element.addEventListener('play', claim);
     const resume = () => controller.returnToPage();
     const suspend = () => controller.suspend();
     const visibility = () => document.hidden ? suspend() : resume();
@@ -35,7 +39,8 @@ export function MusicPlayer({ active }: { active: boolean }) {
     document.addEventListener('keydown', start);
     if (document.hidden) suspend();
     return () => {
-      controller.suspend(); playback.current = null;
+      controller.stop(); controller.suspend(); playback.current = null;
+      element.removeEventListener('play', claim); channel?.close();
       window.removeEventListener('pagehide', suspend); window.removeEventListener('pageshow', resume);
       document.removeEventListener('visibilitychange', visibility);
       element.removeEventListener('loadedmetadata', metadata); element.removeEventListener('timeupdate', checkpoint);

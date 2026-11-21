@@ -8,7 +8,7 @@ export function readMusicState(): MusicState {
     return {
       time: Number.isFinite(value.time) && value.time >= 0 ? value.time : 0,
       volume: Number.isFinite(value.volume) ? Math.max(0, Math.min(1, value.volume)) : .2,
-      wanted: typeof value.wanted === 'boolean' ? value.wanted : false,
+      wanted: false,
     };
   } catch { return fallback; }
 }
@@ -43,11 +43,12 @@ export class MusicPlayback {
     }
     if (this.state.wanted && this.audio.paused) {
       void this.audio.play().then(() => {
-        if (this.suspended || !this.state.wanted) this.audio.pause();
+        if (!this.active || this.suspended || !this.state.wanted) this.audio.pause();
       }).catch(() => { if (!this.suspended) this.onError(); });
     }
   }
   suspend() { this.suspended = true; this.save(); this.audio.pause(); }
+  stop() { this.state.wanted = false; this.audio.pause(); this.save(); }
   returnToPage() { this.suspended = false; this.resume(); }
   toggle() {
     this.state.wanted = this.audio.paused;
