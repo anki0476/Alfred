@@ -39,7 +39,7 @@ const emptyNotebookBooks = [{
   id: "empty-notebook", title: "Mistake Notebook", author: "Alfred · Algebra", year: "", stars: 0,
   desc: "Your notebook is ready. Saved mistakes will appear here as you practice.",
   chapters: ["Room for new understanding", "Explain, reflect, try again"],
-  spineBg: "#263f34", spineInk: "#f5f2e8", backBg: "#e8e7da",
+  images: { front: "/images/mistake-notebook-cover.png" }, spineBg: "#b97558", spineInk: "#f5f2e8", backBg: "#e8e7da",
 }];
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
@@ -58,7 +58,7 @@ const labels: Record<string, string> = {
   incorrect_candidates: "Candidate solutions need correction",
 };
 
-export default function Studio() {
+export default function Studio({ notebookPage = false }: { notebookPage?: boolean }) {
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [text, setText] = useState("");
@@ -371,7 +371,7 @@ export default function Studio() {
   const notebookBooks = useMemo(() => (state ? notebook(state) : []).map((turn, index) => ({
     id: turn.id, title: `Algebra · ${index + 1}`, author: "Your mistake notebook", year: "Alfred", stars: 0,
     desc: turn.feedback, chapters: [pack.questions[turn.questionIndex].display, turn.transcript],
-    spineBg: "#263f34", spineInk: "#f5f2e8", backBg: "#e8e7da",
+    images: { front: "/images/mistake-notebook-cover.png" }, spineBg: "#b97558", spineInk: "#f5f2e8", backBg: "#e8e7da",
   })), [state]);
   const currentPrompt = latest?.feedback || question.prompt;
   const disabled = Boolean(busy) || paused;
@@ -435,6 +435,66 @@ export default function Studio() {
         ? "Transcribing"
         : busy || (speaking ? "Speaking" : "Your turn");
 
+  const notebookContent = (
+              <>
+                <BooksShowcase books={notebookBooks.length ? notebookBooks : emptyNotebookBooks} heroTitle="Notebooks" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) document.getElementById(`entry-${book.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} />
+                <p className="panel-intro">
+                  Your original reasoning, the questions it raised, and the
+                  evidence from later attempts.
+                </p>
+                {entries.length === 0 ? (
+                  <div className="empty-notebook">
+                    <NotebookPen size={36} />
+                    <h3>Room for new understanding.</h3>
+                    <p>
+                      Confirmed mistakes and reasoning that needs another look
+                      will appear here as you practice.
+                    </p>
+                  </div>
+                ) : (
+                  entries.map((turn) => (
+                    <article className="notebook-entry" id={`entry-${turn.id}`} key={turn.id}>
+                      <span className="entry-status">
+                        {labels[turn.evidenceStatus]}
+                      </span>
+                      <h3>{pack.questions[turn.questionIndex].display}</h3>
+                      <blockquote>{turn.transcript}</blockquote>
+                      <p>{turn.feedback}</p>
+                      <div className="entry-sources">
+                        {turn.sourceIds.map((id) => (
+                          <button
+                            key={id}
+                            className="source-chip"
+                            onClick={() => setPanel("sources")}
+                          >
+                            {id}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        className="text-button"
+                        disabled={Boolean(busy) || recording || transcribing}
+                        onClick={() => correct(turn)}
+                      >
+                        Correct this transcript
+                      </button>
+                    </article>
+                  ))
+                )}
+                {state?.phase === "complete" && (
+                  <div className="scope-note">
+                    Next review:{" "}
+                    {new Date(
+                      Date.parse(state.turns.at(-1)!.createdAt) + 86400000,
+                    ).toLocaleDateString(undefined, {
+                      day: "numeric",
+                      month: "long",
+                    })}
+                    . Based on this session’s completed application.
+                  </div>
+                )}
+              </>
+  );
   return (
     <div className="app-shell">
       <aside className="rail">
@@ -450,14 +510,14 @@ export default function Studio() {
         </p>
         <nav aria-label="Study navigation">
           <button
-            className={!panel ? "nav-item active" : "nav-item"}
-            onClick={() => setPanel(null)}
+            className={!notebookPage && !panel ? "nav-item active" : "nav-item"}
+            onClick={() => { if (notebookPage) window.location.href = "/studio"; else setPanel(null); }}
           >
             <Sparkles size={19} /> Study studio
           </button>
           <button
-            className={panel === "notebook" ? "nav-item active" : "nav-item"}
-            onClick={() => setPanel("notebook")}
+            className={notebookPage ? "nav-item active" : "nav-item"}
+            onClick={() => { window.location.href = "/notebook"; }}
           >
             <NotebookPen size={19} /> Mistake notebook{" "}
             {entries.length > 0 && (
@@ -480,8 +540,8 @@ export default function Studio() {
           </button>
         </div>
       </aside>
-      <main className="main has-voice-notch">
-        <div className="voice-notch-dock">
+      {notebookPage ? <main className="main notebook-page"><header className="topbar"><a href="/studio">Study studio</a><span>Mistake notebook</span></header><section className="notebook-page-content">{notebookContent}</section></main> : <main className="main">
+        {(recording || speaking) && <div className="voice-notch-dock">
           <div
             className={`voice-notch ${recording ? "is-listening" : ""} ${voiceActive ? "is-active" : ""}`}
             style={{ "--voice-level": level } as CSSProperties}
@@ -530,7 +590,7 @@ export default function Studio() {
             )}
           </div>
         </div>
-        <header className="topbar">
+        }<header className="topbar">
           <div>
             <a href="/" aria-label="Back to Alfred home">
               Alfred
@@ -541,7 +601,7 @@ export default function Studio() {
           <div className="top-actions">
             <button
               className="icon-button mobile-only"
-              onClick={() => setPanel("notebook")}
+              onClick={() => { window.location.href = "/notebook"; }}
               aria-label="Open notebook"
             >
               <NotebookPen size={19} />
@@ -721,7 +781,7 @@ export default function Studio() {
                     </button>
                     <button
                       className="secondary-button"
-                      onClick={() => setPanel("notebook")}
+                      onClick={() => { window.location.href = "/notebook"; }}
                     >
                       Review notebook
                     </button>
@@ -990,7 +1050,7 @@ export default function Studio() {
             Stay curious. Make your reasoning visible.
           </footer>
         </div>
-      </main>
+      </main>}
       {panel && (
         <div className="panel-backdrop" onClick={() => setPanel(null)}>
           <aside
@@ -1043,66 +1103,6 @@ export default function Studio() {
                     </small>
                   </p>
                 ))}
-              </>
-            )}
-            {panel === "notebook" && (
-              <>
-                <BooksShowcase books={notebookBooks.length ? notebookBooks : emptyNotebookBooks} heroTitle="Notebooks" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) document.getElementById(`entry-${book.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} />
-                <p className="panel-intro">
-                  Your original reasoning, the questions it raised, and the
-                  evidence from later attempts.
-                </p>
-                {entries.length === 0 ? (
-                  <div className="empty-notebook">
-                    <NotebookPen size={36} />
-                    <h3>Room for new understanding.</h3>
-                    <p>
-                      Confirmed mistakes and reasoning that needs another look
-                      will appear here as you practice.
-                    </p>
-                  </div>
-                ) : (
-                  entries.map((turn) => (
-                    <article className="notebook-entry" id={`entry-${turn.id}`} key={turn.id}>
-                      <span className="entry-status">
-                        {labels[turn.evidenceStatus]}
-                      </span>
-                      <h3>{pack.questions[turn.questionIndex].display}</h3>
-                      <blockquote>{turn.transcript}</blockquote>
-                      <p>{turn.feedback}</p>
-                      <div className="entry-sources">
-                        {turn.sourceIds.map((id) => (
-                          <button
-                            key={id}
-                            className="source-chip"
-                            onClick={() => setPanel("sources")}
-                          >
-                            {id}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        className="text-button"
-                        disabled={Boolean(busy) || recording || transcribing}
-                        onClick={() => correct(turn)}
-                      >
-                        Correct this transcript
-                      </button>
-                    </article>
-                  ))
-                )}
-                {state?.phase === "complete" && (
-                  <div className="scope-note">
-                    Next review:{" "}
-                    {new Date(
-                      Date.parse(state.turns.at(-1)!.createdAt) + 86400000,
-                    ).toLocaleDateString(undefined, {
-                      day: "numeric",
-                      month: "long",
-                    })}
-                    . Based on this session’s completed application.
-                  </div>
-                )}
               </>
             )}
             {panel === "settings" && (

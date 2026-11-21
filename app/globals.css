@@ -1091,3 +1091,7 @@ textarea:focus {
 
 .notebook-showcase > div:first-of-type > span { max-width: 92%; font-size: clamp(48px, 11vw, 120px); }
 
+
+.voice-notch-dock { left: 0; z-index: 1000; background: transparent; height: auto; }
+.notebook-page-content { padding: 32px; max-width: 1200px; margin: auto; }
+@media(max-width: 600px) { .notebook-page-content { padding: 16px; } }
