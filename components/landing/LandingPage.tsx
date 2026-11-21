@@ -39,7 +39,7 @@ export default function LandingPage() {
     <div className="alfred-start" id="start-learning">
       <p className="alfred-keyboard-hint"><span aria-hidden="true">⌨</span> Go on, say hello. Press a key.</p>
       <PopLink className="alfred-primary alfred-pop" href="/studio">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></PopLink>
-      <p className="alfred-start-note">Think out loud. Take it one idea at a time.</p>
+
     </div>
 
     <footer className="alfred-footer">
