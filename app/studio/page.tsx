@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { MaterialsLibrary } from "../../components/MaterialsLibrary";
 import { RetroComputer } from "../../components/landing/RetroComputer";
+import { Appearance } from "../../components/Appearance";
 import { VoiceOrb } from "../../components/VoiceOrb";
 import { NotebookReader } from "../../components/NotebookReader";
 import { BooksShowcase } from "../../components/ui/books-showcase";
@@ -71,6 +72,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
   const [error, setError] = useState("");
   const [readerOpen, setReaderOpen] = useState(false);
   const [readerStart, setReaderStart] = useState(0);
+  const [settingsTab, setSettingsTab] = useState("connections");
   const [panel, setPanel] = useState<Panel>(null);
   const [recording, setRecording] = useState(false);
   const [openingMicrophone, setOpeningMicrophone] = useState(false);
@@ -457,7 +459,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
     <div className="app-shell">
       <header className="workspace-header">
         <a className="brand" href="/" aria-label="Alfred home">
-          <span className="brand-mark">a</span>
+          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="34" height="34" fill="none"><path d="M29 11C23 8 13 12 11 22C9 31 17 33 23 25L31 10C27 20 25 31 33 29M26 13C20 8 13 15 12 23" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
           <span>
             alfred<span className="brand-period">.</span>
           </span>
@@ -486,7 +488,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             <BookOpen size={19} /> Study material
           </button>
         </nav>
-        <button className="workspace-settings" onClick={() => setPanel("settings")}><Settings2 size={18} /> Connections</button>
+        <button className="workspace-settings" onClick={() => setPanel("settings")}><Settings2 size={18} /> Settings</button>
       </header>
       {materialsPage ? <main className="main"><MaterialsLibrary /></main> : notebookPage ? <main className="main notebook-page"><section className="notebook-page-content">{notebookContent}</section></main> : <main className="main">
         {(openingMicrophone || recording || speaking) && <div className="voice-notch-dock">
@@ -972,7 +974,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                   ? "Your study material"
                   : panel === "notebook"
                     ? "Mistake notebook"
-                    : "Connections"}
+                    : "Settings"}
               </h2>
               <button
                 className="icon-button"
@@ -1013,6 +1015,8 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
             )}
             {panel === "settings" && (
               <>
+                <nav className="settings-tabs" aria-label="Settings sections"><button aria-pressed={settingsTab === "connections"} onClick={() => setSettingsTab("connections")}>Connections</button><button aria-pressed={settingsTab === "appearance"} onClick={() => setSettingsTab("appearance")}>Appearance</button></nav>
+                {settingsTab === "appearance" ? <Appearance /> : <>
                 <p className="panel-intro">
                   Provider keys are read by the server. Audio is sent to Sarvam
                   for transcription; confirmed learning evidence is saved in
@@ -1065,6 +1069,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
                     Start another practice session
                   </button>
                 )}
+                </>}
               </>
             )}
           </aside>

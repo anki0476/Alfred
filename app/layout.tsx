@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./theme.css";
+import {ThemeInit} from "../components/Appearance";
 import CursorEffects from "../components/CursorEffects";
 import { InteractionSounds } from "../components/InteractionSounds";
 
@@ -19,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased"><InteractionSounds /><CursorEffects />{children}</body>
+      <body className="antialiased"><ThemeInit /><InteractionSounds /><CursorEffects />{children}</body>
     </html>
   );
 }
