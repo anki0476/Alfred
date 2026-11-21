@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PopLink } from "../ui/pop-button";
+import { AnnotatedText } from "../ui/annotated-text";
 import { RetroComputer } from "./RetroComputer";
 import "./landing.css";
 
@@ -17,8 +19,8 @@ export default function LandingPage() {
       <div className="alfred-identity">
         <a href="#home" className="alfred-wordmark" aria-label="Alfred home">alfred<span>.</span></a>
         <p className="alfred-eyebrow">A little curiosity. A deeper understanding.</p>
-        <h1>Teach it.<br/>Understand it<span>.</span></h1>
-        <svg className="alfred-scribble" viewBox="0 0 360 70" aria-hidden="true"><path d="M10 42 C98 13 227 9 342 24 C212 14 119 33 80 53 C169 36 269 32 333 38"/></svg>
+        <h1>Teach it.<br/><AnnotatedText key={intro} variant="doubleUnderline" delay={0.25} duration={0.8} color="text-[#a3b0e3]" className="alfred-title-annotation">Understand it<span>.</span></AnnotatedText></h1>
+
       </div>
       <nav className="alfred-nav" aria-label="Main navigation">
         <a href="#home" aria-current="page" onClick={() => setPanel(null)}>Home</a>
@@ -32,11 +34,11 @@ export default function LandingPage() {
     <div className="alfred-centerpiece" key={intro}><RetroComputer sound={sound}/></div>
 
     <div className="alfred-side-note"><span className="alfred-asterisk" aria-hidden="true">✳</span><p>You do the explaining.<br/>I’ll bring the questions.</p></div>
-    <div className="alfred-hello"><span className="alfred-handwriting">your curious study companion</span><svg viewBox="0 0 90 60" aria-hidden="true"><path d="M80 6 C66 42 27 48 11 32 M11 32 L13 48 M11 32 L30 32"/></svg></div>
+    <div className="alfred-hello"><span className="alfred-handwriting">your curious study companion</span><AnnotatedText key={intro} variant="loopArrow" delay={0.6} duration={1.35} color="text-[#98a18f]" className="alfred-arrow-annotation"><span aria-hidden="true">&nbsp;</span></AnnotatedText></div>
 
     <div className="alfred-start" id="start-learning">
       <p className="alfred-keyboard-hint"><span aria-hidden="true">⌨</span> Go on, say hello. Press a key.</p>
-      <a className="alfred-primary" href="/studio">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></a>
+      <PopLink className="alfred-primary alfred-pop" href="/studio">Start learning <span className="alfred-enter" aria-hidden="true">↵</span></PopLink>
       <p className="alfred-start-note">Think out loud. Take it one idea at a time.</p>
     </div>
 
