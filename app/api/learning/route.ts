@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 }
 const schema = z
   .object({
-    operation: z.enum(["next", "interpret", "confirm", "discard", "correct"]),
+    operation: z.enum(["next", "interpret", "confirm", "discard", "correct", "review"]),
     version: z.number().int().nonnegative(),
     requestId: z.string().uuid().optional(),
     answer: z.string().max(250).optional(),
@@ -132,6 +132,12 @@ export async function POST(request: Request) {
         allowed,
       );
       s = applyAnswer(s, s.draft, routing.choice);
+    }
+    if (body.operation === "review") {
+      if(s.current || s.draft) throw new AppError("Finish your current studio question before starting this review.",409);
+      const attempt=s.attempts.find(t=>t.id===body.attemptId);
+      if(!attempt) throw new AppError("Notebook entry not found.",404);
+      s={...s,current:generateQuestion(s,new Date().toISOString(),crypto.randomUUID(),attempt.question.concept)};
     }
     if (body.operation === "correct") {
       if (!body.attemptId) throw new AppError("Choose an attempt.");

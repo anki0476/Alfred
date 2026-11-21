@@ -1,2 +1,2 @@
-import Studio from "../studio/page";
-export default function NotebookPage() { return <Studio notebookPage />; }
+import UnifiedNotebook from "../../components/UnifiedNotebook";
+export default function NotebookPage(){return <UnifiedNotebook/>;}

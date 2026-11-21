@@ -81,3 +81,8 @@ Validation:
 - node scripts/test-live-reasoning.mjs (local only, checks misconception, guessing and instruction injection)
 
 Apply the additive 0001 migration to local D1 before testing. Sites applies it to the hosted database during deployment. Subject-expert review and broader learner evaluation are still required.
+
+
+### Unified learning flow
+`/learn` is the progress map and `/studio` is the practice view of the same `/api/learning` record. `/notebook` projects live adaptive evidence and all retained older studio sessions, plus newly saved material feedback. A notebook concept review creates a fresh question in that same studio record; unfinished work must be completed first. Successful later practice updates the entry status, mastery, and review schedule. Correction rewinds dependent learning state, so the notebook projection updates without duplicate synchronization writes. Earlier studio records remain historical evidence and are not retroactively assigned new mastery scores. Material feedback remains source-based and does not imply verified algebra mastery. Earlier browser-only material feedback is not retrospectively imported.
+Validation: 36 core, adaptive, shortcut and notebook tests, plus TypeScript.

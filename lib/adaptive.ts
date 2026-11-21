@@ -202,8 +202,9 @@ export function generateQuestion(
   s: Learning,
   now = new Date().toISOString(),
   id = crypto.randomUUID(),
+  reviewConcept?: ConceptId,
 ): Question {
-  const next = target(s, now),
+  const next = reviewConcept ? {id:reviewConcept,mode:"review" as const,why:"Revisit a concept from your mistake notebook with a fresh question."} : target(s, now),
     m = s.mastery[next.id];
   const level =
     next.mode === "diagnostic" || next.mode === "probe"

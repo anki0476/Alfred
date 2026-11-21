@@ -1,3 +1,4 @@
+import {learningDB} from "../../../lib/adaptive-storage";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
@@ -15,7 +16,7 @@ const reply = (value: unknown, status = 200) => Response.json(value, { status, h
 export async function POST(request: Request) {
   try {
     if (request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin) throw new AppError("Cross-origin request denied.", 403);
-    await getLearningIdentity(request);
+    const {userId}=await getLearningIdentity(request);
     if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) throw new AppError("Upload a study material file.");
     // Enforce an actual body limit, including requests without Content-Length.
     const reader = request.body?.getReader();
@@ -56,7 +57,15 @@ export async function POST(request: Request) {
     const content = (result.output || []).flatMap((item: { content?: { type: string; text?: string }[] }) => item.content || []);
     if (content.some((item: { type: string }) => item.type === "refusal")) throw new AppError("Alfred could not help with this material. Try another source.", 422);
     const output = content.filter((item: { type: string }) => item.type === "output_text").map((item: { text: string }) => item.text).join("");
-    try { return reply(validatePracticeResult(JSON.parse(output), input.operation, sourceText, input.operation === "feedback" ? input.answer : "")); }
+    try { const value=validatePracticeResult(JSON.parse(output), input.operation, sourceText, input.operation === "feedback" ? input.answer : "");
+      if(input.operation==='feedback' && value.feedback && value.feedback.assessment!=='supported'){
+        const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(userId+'\n'+file.name+'\n'+input.question+'\n'+input.answer));
+        const id='material:'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+        const f=value.feedback;
+        const entry={id,origin:'Uploaded material',title:input.question,explanation:input.answer,feedback:f.guidance+(f.followUp?' Next: '+f.followUp:''),at:new Date().toISOString(),status:f.assessment==='not_enough_evidence'?'Reasoning needs clarification':'Source-based feedback · needs review',sources:f.evidence.map(e=>({title:file.name+' · '+e.location,text:e.quote})),href:'/materials'};
+        await learningDB().prepare('INSERT OR IGNORE INTO notebook_items (id,user_id,entry) VALUES (?,?,?)').bind(id,userId,JSON.stringify(entry)).run();
+      }
+      return reply(value); }
     catch { throw new AppError("Alfred could not verify the response against your material. Your answer is preserved; please retry.", 502); }
   } catch (error) {
     if (error instanceof AppError) return reply({ error: error.message }, error.status);

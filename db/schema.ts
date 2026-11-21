@@ -26,3 +26,5 @@ export const enrollments = sqliteTable("enrollments", {
  userId: text("user_id").notNull(),
  alias: text("alias").notNull(),
 });
+
+export const notebookItems=sqliteTable("notebook_items",{id:text("id").primaryKey(),userId:text("user_id").notNull(),entry:text("entry").notNull()});
