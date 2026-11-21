@@ -589,6 +589,7 @@ export default function Studio({ notebookPage = false, materialsPage = false }: 
               {question.display}
             </h2>
             <p>{question.prompt}</p>
+            {unified && currentQuestion?.options.length ? <ol aria-label="Answer choices">{currentQuestion.options.map(option=><li key={option}>{option}</li>)}</ol> : null}
             <div className="question-footer">
               <span>
                 <ShieldCheck size={16} /> Source-reviewed practice
