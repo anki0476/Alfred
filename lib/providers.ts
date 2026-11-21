@@ -7,14 +7,8 @@ import {
   type SessionState,
 } from "./pack";
 
-export class AppError extends Error {
-  constructor(
-    message: string,
-    public status = 400,
-  ) {
-    super(message);
-  }
-}
+import { AppError } from "./app-error";
+export { AppError } from "./app-error";
 
 const interpretationSchema = z
   .object({

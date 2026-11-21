@@ -1,3 +1,4 @@
+import { readJson } from "../../../lib/request-security";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
 import { AppError, chooseAction } from "../../../lib/providers";
@@ -50,14 +51,7 @@ const schema = z
   .strict();
 export async function POST(request: Request) {
   try {
-    if (
-      request.headers.get("origin") &&
-      request.headers.get("origin") !== new URL(request.url).origin
-    )
-      throw new AppError("Cross-origin request denied.", 403);
-    const raw = await request.text();
-    if (raw.length > 12000) throw new AppError("Explanation is too long.", 413);
-    const body = schema.parse(JSON.parse(raw)),
+    const body = schema.parse(await readJson(request, 16000)),
       user = await getLearningIdentity(request),
       row = await loadLearning(user.userId);
     let s = row.state;

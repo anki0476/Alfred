@@ -1,3 +1,4 @@
+import { readJson } from "../../../lib/request-security";
 import { z } from "zod";
 import { getLearningIdentity } from "../../../lib/learning-identity";
 import { learningDB } from "../../../lib/adaptive-storage";
@@ -88,14 +89,7 @@ const input = z.discriminatedUnion("operation", [
 ]);
 export async function POST(request: Request) {
   try {
-    if (
-      request.headers.get("origin") &&
-      request.headers.get("origin") !== new URL(request.url).origin
-    )
-      throw new AppError("Cross-origin request denied.", 403);
-    const raw = await request.text();
-    if (raw.length > 2000) throw new AppError("Request too large.", 413);
-    const body = input.parse(JSON.parse(raw)),
+    const body = input.parse(await readJson(request, 4000)),
       { userId } = await getLearningIdentity(request),
       db = learningDB();
     if (body.operation === "create")

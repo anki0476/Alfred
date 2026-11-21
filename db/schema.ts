@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
 
 export const sessions = sqliteTable("sessions", {
   id: text("id").primaryKey(),
@@ -28,3 +28,10 @@ export const enrollments = sqliteTable("enrollments", {
 });
 
 export const notebookItems=sqliteTable("notebook_items",{id:text("id").primaryKey(),userId:text("user_id").notNull(),entry:text("entry").notNull()});
+
+export const requestBudgets = sqliteTable("request_budgets", {
+ id: text("id").primaryKey().notNull(),
+ window: integer("window").notNull(),
+ used: integer("used").notNull(),
+ expiresAt: integer("expires_at").notNull(),
+}, table => [index("request_budgets_expiry").on(table.expiresAt)]);

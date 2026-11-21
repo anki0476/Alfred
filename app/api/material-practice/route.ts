@@ -1,3 +1,4 @@
+import { readForm, assertSameOrigin } from "../../../lib/request-security";
 import {learningDB} from "../../../lib/adaptive-storage";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
@@ -15,19 +16,14 @@ const reply = (value: unknown, status = 200) => Response.json(value, { status, h
 
 export async function POST(request: Request) {
   try {
-    if (request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin) throw new AppError("Cross-origin request denied.", 403);
+    assertSameOrigin(request);
     const {userId}=await getLearningIdentity(request);
-    if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) throw new AppError("Upload a study material file.");
-    // Enforce an actual body limit, including requests without Content-Length.
-    const reader = request.body?.getReader();
-    if (!reader) throw new AppError("A file is required.");
-    const chunks: Uint8Array[] = []; let length = 0;
-    while (true) { const { done, value } = await reader.read(); if (done) break; length += value.byteLength; if (length > MAX_FILE + 65536) { await reader.cancel(); throw new AppError("Choose a file smaller than 20 MB.", 413); } chunks.push(value); }
-    const form = await new Response(new Blob(chunks as BlobPart[]), { headers: { "Content-Type": request.headers.get("content-type")! } }).formData();
+    const form = await readForm(request, MAX_FILE + 65536);
     const operation = form.get("operation");
     const input = fields.parse(operation === "generate" ? { operation, focus: form.get("focus") || "" } : { operation, question: form.get("question"), answer: form.get("answer") });
     const file = form.get("file");
     if (!file || typeof file === "string" || !file.size || file.size > MAX_FILE) throw new AppError("Choose a non-empty file up to 20 MB.");
+    if (file.name.length > 255) throw new AppError("Use a filename under 256 characters.");
     const extension = file.name.split(".").pop()?.toLowerCase();
     const types: Record<string, string> = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", txt: "text/plain", md: "text/plain" };
     const type = types[extension || ""];
