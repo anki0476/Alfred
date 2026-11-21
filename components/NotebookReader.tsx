@@ -4,8 +4,8 @@ import type {NotebookEntry} from "../lib/unified-notebook";
 import { pack, type Turn } from "../lib/pack";
 
 export function NotebookReader({ entries, initialPage, onClose, onReview, onCorrect, reviewDisabled }: { entries: (Turn | NotebookEntry)[]; initialPage: number; onClose: () => void; onReview?:(entry:NotebookEntry)=>void; onCorrect?:(entry:NotebookEntry)=>void; reviewDisabled?:boolean }) {
-  const [webView,setWebView]=useState(false);
-  useEffect(()=>{try{setWebView(localStorage.getItem("alfred-notebook-view")==="web")}catch{}},[]);
+  const [webView,setWebView]=useState(true);
+  useEffect(()=>{try{setWebView(localStorage.getItem("alfred-notebook-view")!=="reader")}catch{}},[]);
   const changeView=(web:boolean)=>{setWebView(web);try{localStorage.setItem("alfred-notebook-view",web?"web":"reader")}catch{}};
   const viewSwitch=<div className="notebook-view-switch" role="group" aria-label="Notebook layout"><button aria-pressed={!webView} onClick={()=>changeView(false)}>Page reader</button><button aria-pressed={webView} onClick={()=>changeView(true)}>Webpage</button></div>;
   const total = Math.max(2, entries.length * 2 + 1);
