@@ -140,7 +140,7 @@ async function providerFetch(url: string, init: RequestInit, provider: string) {
   return response;
 }
 
-async function openai(path: string, body: unknown) {
+export async function openai(path: string, body: unknown) {
   if (!env.OPENAI_API_KEY?.trim())
     throw new AppError(
       "Add OPENAI_API_KEY to the server configuration to start a live session.",

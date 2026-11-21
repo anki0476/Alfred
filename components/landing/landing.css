@@ -25,7 +25,7 @@
 .alfred-side-note{position:absolute;left:4%;top:48%;display:flex;align-items:flex-start;gap:14px;z-index:2;pointer-events:none}
 .alfred-side-note p{font-size:16px;line-height:1.65;color:var(--alfred-muted);margin:0}
 .alfred-asterisk{color:var(--alfred-accent);font-size:28px;line-height:1.2}
-.alfred-hello{position:absolute;left:calc(50% + 225px);top:41%;width:210px;transform:rotate(-7deg);pointer-events:none;z-index:2}
+.alfred-hello{position:absolute;left:calc(50% + 225px);top:calc(41% - 28px);width:210px;transform:rotate(-7deg);pointer-events:none;z-index:2}
 .alfred-handwriting{font:italic 20px/1.25 Georgia,serif;color:#808a77}
 .alfred-hello svg{display:block;width:90px;height:60px;fill:none;stroke:#98a18f;stroke-width:1.6;stroke-linecap:round;margin-left:12px}
 .alfred-start{position:absolute;bottom:149px;left:50%;transform:translateX(-50%);z-index:3;text-align:center;white-space:nowrap}
@@ -97,3 +97,10 @@
 @media(prefers-reduced-motion:reduce){.alfred-centerpiece,.alfred-meet-story{transition:none!important;animation:none!important}.alfred-type-cursor{animation:none}}
 
 .alfred-meet .alfred-meet-close{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%;gap:0}
+/* Match the FAQ question mark's soft lavender, with a darker 3D edge. */
+.alfred-landing #start-learning .alfred-primary.alfred-pop{background:#c2c9e3;color:#252838;border-color:#737fa9;box-shadow:0 12px 0 -2px #9ba6cd,0 12px 0 0 #737fa9,0 22px 0 0 #e6e8f1}
+.alfred-landing #start-learning .alfred-primary.alfred-pop:hover{background:#cdd3e9;box-shadow:0 8px 0 -2px #9ba6cd,0 8px 0 0 #737fa9,0 16px 0 0 #e6e8f1}
+.alfred-landing #start-learning .alfred-primary.alfred-pop:active{background:#c2c9e3;box-shadow:0 0 0 -2px #9ba6cd,0 0 0 0 #737fa9,0 0 0 0 #e6e8f1}
+.alfred-landing #start-learning .alfred-enter{color:inherit}
+/* Spread the three footer notes across the full landing width. */
+@media(min-width:701px){.alfred-footer{grid-template-columns:repeat(3,minmax(0,1fr))}.alfred-footer>.alfred-meta:nth-child(2){text-align:center}.alfred-footer>.alfred-footer-sign{display:block;text-align:right}}

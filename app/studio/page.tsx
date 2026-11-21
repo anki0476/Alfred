@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { MaterialsLibrary } from "../../components/MaterialsLibrary";
 import { NotebookReader } from "../../components/NotebookReader";
 import { BooksShowcase } from "../../components/ui/books-showcase";
 import {
@@ -59,7 +60,7 @@ const labels: Record<string, string> = {
   incorrect_candidates: "Candidate solutions need correction",
 };
 
-export default function Studio({ notebookPage = false }: { notebookPage?: boolean }) {
+export default function Studio({ notebookPage = false, materialsPage = false }: { notebookPage?: boolean; materialsPage?: boolean }) {
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [text, setText] = useState("");
@@ -444,21 +445,18 @@ export default function Studio({ notebookPage = false }: { notebookPage?: boolea
   </>;
   return (
     <div className="app-shell">
-      <aside className="rail">
+      <header className="workspace-header">
         <a className="brand" href="/" aria-label="Alfred home">
           <span className="brand-mark">a</span>
           <span>
             alfred<span className="brand-period">.</span>
           </span>
         </a>
-        <p className="rail-caption">
-          A little curiosity.
-          <br />A deeper understanding.
-        </p>
+
         <nav aria-label="Study navigation">
           <button
-            className={!notebookPage && !panel ? "nav-item active" : "nav-item"}
-            onClick={() => { if (notebookPage) window.location.href = "/studio"; else setPanel(null); }}
+            className={!notebookPage && !materialsPage && !panel ? "nav-item active" : "nav-item"}
+            onClick={() => { if (notebookPage || materialsPage) window.location.href = "/studio"; else setPanel(null); }}
           >
             <Sparkles size={19} /> Study studio
           </button>
@@ -472,22 +470,15 @@ export default function Studio({ notebookPage = false }: { notebookPage?: boolea
             )}
           </button>
           <button
-            className={panel === "sources" ? "nav-item active" : "nav-item"}
-            onClick={() => setPanel("sources")}
+            className={materialsPage ? "nav-item active" : "nav-item"}
+            onClick={() => { window.location.href = "/materials"; }}
           >
             <BookOpen size={19} /> Study material
           </button>
         </nav>
-        <div className="rail-bottom">
-          <div className="pack-label">YOUR PRACTICE PACK</div>
-          <p>Keeping every solution</p>
-          <span>Algebra · English / Hinglish</span>
-          <button className="nav-item" onClick={() => setPanel("settings")}>
-            <Settings2 size={18} /> Connections
-          </button>
-        </div>
-      </aside>
-      {notebookPage ? <main className="main notebook-page"><header className="topbar"><a href="/studio">Study studio</a><span>Mistake notebook</span></header><section className="notebook-page-content">{notebookContent}</section></main> : <main className="main">
+        <button className="workspace-settings" onClick={() => setPanel("settings")}><Settings2 size={18} /> Connections</button>
+      </header>
+      {materialsPage ? <main className="main"><MaterialsLibrary /></main> : notebookPage ? <main className="main notebook-page"><section className="notebook-page-content">{notebookContent}</section></main> : <main className="main">
         {(recording || speaking) && <div className="voice-notch-dock">
           <div
             className={`voice-notch ${recording ? "is-listening" : ""} ${voiceActive ? "is-active" : ""}`}
@@ -537,39 +528,13 @@ export default function Studio({ notebookPage = false }: { notebookPage?: boolea
             )}
           </div>
         </div>
-        }<header className="topbar">
-          <div>
-            <a href="/" aria-label="Back to Alfred home">
-              Alfred
-            </a>
-            <span className="divider">/</span>
-            <span className="breadcrumb">Study studio</span>
-          </div>
-          <div className="top-actions">
-            <button
-              className="icon-button mobile-only"
-              onClick={() => { window.location.href = "/notebook"; }}
-              aria-label="Open notebook"
-            >
-              <NotebookPen size={19} />
-            </button>
-            <button className="text-button" onClick={() => setPanel("sources")}>
-              <BookOpen size={17} /> Sources
-            </button>
-            <button
-              className="icon-button"
-              onClick={() => setPanel("settings")}
-              aria-label="Connection settings"
-            >
-              <Settings2 size={19} />
-            </button>
-          </div>
-        </header>
+        }
         <div className="studio">
           <div className="intro">
             <span className="eyebrow">TEACH TO UNDERSTAND</span>
             <h1>Let’s hear your thinking.</h1>
             <p>Take your time. Explain it in your own words.</p>
+            <a className="material-studio-link" href="/materials">Practise with your uploaded materials →</a>
           </div>
           {!bootstrap && !error && (
             <div className="notice">Opening your study studio…</div>
@@ -641,7 +606,7 @@ export default function Studio({ notebookPage = false }: { notebookPage?: boolea
               </span>
               <button
                 className="text-button"
-                onClick={() => setPanel("sources")}
+                onClick={() => { window.location.href = "/materials"; }}
               >
                 View study pack <ChevronDown size={15} />
               </button>
@@ -675,7 +640,7 @@ export default function Studio({ notebookPage = false }: { notebookPage?: boolea
                         <button
                           key={id}
                           className="source-chip"
-                          onClick={() => setPanel("sources")}
+                          onClick={() => { window.location.href = "/materials"; }}
                         >
                           {id}
                         </button>

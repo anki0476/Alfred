@@ -99,7 +99,7 @@ export function RetroComputer({ sound, showcase = false }: { sound: boolean; sho
     let gazeX=0,gazeY=0,lastGazeTime=0,happyBlend=0;
     function drawEyes(now:number) {
       if(now>=nextBlink){blinkUntil=now+140;nextBlink=now+2800+Math.random()*3200;}
-      const happy=now<happyUntil,blinking=now<blinkUntil;
+      const happy=(showcaseRef.current && (reduced || now%8000>4500))||now<happyUntil,blinking=now<blinkUntil;
       ctx.fillStyle='#071310';ctx.fillRect(0,0,1024,680);
       const r=renderer.domElement.getBoundingClientRect();
       const gx=THREE.MathUtils.clamp((cursorX-r.left-r.width/2)/(r.width*.25),-1,1);
@@ -174,7 +174,7 @@ export function RetroComputer({ sound, showcase = false }: { sound: boolean; sho
       const overScreen=raycaster.intersectObject(screenMesh,false).length>0;
       if(overScreen){screenHoverStart??=now;if(eyesActive||now-screenHoverStart>=300){eyesActive=true;eyesUntil=now+2000;}}
       else {screenHoverStart=null;if(now>=eyesUntil)eyesActive=false;}
-      const display=text+(!reduced&&Math.floor(now/650)%2===0?' ▌':'');if(eyesActive){drawEyes(now);lastDraw='';}else if(display!==lastDraw){drawScreen(display);lastDraw=display;}
+      const display=text+(!reduced&&Math.floor(now/650)%2===0?' ▌':'');if(showcaseRef.current||eyesActive){drawEyes(now);lastDraw='';}else if(display!==lastDraw){drawScreen(display);lastDraw=display;}
       for(const key of keyMeshes)key.position.y=THREE.MathUtils.lerp(key.position.y,key.userData.rest-(now<key.userData.until?.07:0),.4);
       const dt=Math.min((now-previousFrame)/1000 || 1/60,.033);previousFrame=now;const target=showcaseRef.current?1:0;if(reduced){pose=target;}else{poseVelocity+=(90*(target-pose)-18*poseVelocity)*dt;pose+=poseVelocity*dt;}model.position.y=pose*.18;model.scale.setScalar(1+pose*.08);
       if(!reduced){model.rotation.y=THREE.MathUtils.lerp(model.rotation.y,THREE.MathUtils.clamp(pointerX,-.5,.5)*.11-pose*.28,.035);model.rotation.x=THREE.MathUtils.lerp(model.rotation.x,THREE.MathUtils.clamp(pointerY,-.5,.5)*.025,.035);}renderer.render(scene,camera);if(firstFrame){firstFrame=false;}
