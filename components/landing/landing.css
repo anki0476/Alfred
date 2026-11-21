@@ -104,3 +104,8 @@
 .alfred-landing #start-learning .alfred-enter{color:inherit}
 /* Spread the three footer notes across the full landing width. */
 @media(min-width:701px){.alfred-footer{grid-template-columns:repeat(3,minmax(0,1fr))}.alfred-footer>.alfred-meta:nth-child(2){text-align:center}.alfred-footer>.alfred-footer-sign{display:block;text-align:right}}
+html:has(.alfred-experience){scroll-behavior:smooth}
+.alfred-how{display:grid;grid-template-columns:1fr 1.25fr;gap:9%;padding:110px 7%;border-top:1px solid #dedfd6;color:#20211e;background:#fafaf8;font:16px/1.6 Arial,Helvetica,sans-serif;scroll-margin-top:20px}
+.alfred-how h2{font-size:clamp(40px,4vw,60px);font-weight:500;letter-spacing:-.055em;line-height:1.05;margin:22px 0}.alfred-how h2 span{color:#475cda}.alfred-how>div>p{color:#73766d}.alfred-how .alfred-steps{margin:0}.alfred-how .alfred-steps section{padding:24px 0;border-top:1px solid #ced2c5}.alfred-how h3{font-size:21px;font-weight:500}.is-meeting .alfred-how{opacity:0;pointer-events:none}
+@media(max-width:700px){.alfred-how{grid-template-columns:1fr;padding:65px 24px;gap:35px}}
+@media(prefers-reduced-motion:reduce){html:has(.alfred-experience){scroll-behavior:auto}}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { MeetAlfred } from "./MeetAlfred";
 import { MusicPlayer } from "./MusicPlayer";
 import { PopLink } from "../ui/pop-button";
@@ -13,9 +13,6 @@ export default function LandingPage() {
   const [meeting, setMeeting] = useState(false);
   const sound = false;
   const [intro, setIntro] = useState(0);
-  const [panel, setPanel] = useState<"how" | "about" | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (panel) dialog.current?.showModal(); else dialog.current?.close(); }, [panel]);
 
   return <div className={`alfred-experience ${meeting ? "is-meeting" : ""}`} style={{ "--meet-x": `${meetPose.x}px`, "--meet-y": `${meetPose.y}px`, "--meet-height": `${meetPose.height}px` } as CSSProperties}><main className="alfred-landing" id="home">
     <a className="alfred-skip" href="#start-learning">Skip to start learning</a>
@@ -27,8 +24,8 @@ export default function LandingPage() {
 
       </div>
       <nav className="alfred-nav" aria-label="Main navigation">
-        <a href="#home" aria-current="page" onClick={() => setPanel(null)}>Home</a>
-        <button onClick={() => setPanel("how")}>How it works</button>
+        <a href="#home" aria-current="page">Home</a>
+        <a href="#how-it-works">How it works</a>
         <button onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); const scene = document.querySelector(".alfred-centerpiece")!.getBoundingClientRect(); const hero = document.querySelector(".alfred-landing")!.getBoundingClientRect(); const mobile = window.innerWidth <= 760; setMeetPose({x: window.innerWidth * (mobile ? .5 : .28) - (scene.left + scene.width / 2), y: window.innerHeight * (mobile ? .21 : .48) - (scene.top + scene.height / 2), height: hero.height}); setMeeting(true); }}>Meet Alfred</button>
         <a href="#faq">FAQ</a>
       </nav>
@@ -53,18 +50,13 @@ export default function LandingPage() {
 
     </footer>
 
-    <dialog ref={dialog} className="alfred-dialog" aria-labelledby="alfred-dialog-title" onCancel={() => setPanel(null)} onClose={() => setPanel(null)} onClick={e => { if (e.target === dialog.current) setPanel(null); }}>
-      <button className="alfred-dialog-close" onClick={() => setPanel(null)} aria-label="Close dialog">×</button>
-      <span className="alfred-eyebrow">{panel === "how" ? "Learning by explaining" : "Meet your study companion"}</span>
-      <h2 id="alfred-dialog-title">{panel === "how" ? <>Your thinking.<br/>A little clearer.</> : <>Curious by nature.<br/>Alfred by name.</>}</h2>
-      {panel === "how" ? <div className="alfred-steps">
+
+  </main>
+  <section className="alfred-how" id="how-it-works" aria-labelledby="alfred-how-title"><div><span className="alfred-eyebrow">Learning by explaining</span><h2 id="alfred-how-title">Your thinking.<br/>A little clearer<span>.</span></h2><p>Explain, reflect, and try again.</p><a className="alfred-faq-start" href="/studio"><span>Start learning</span></a></div><div className="alfred-steps">
         <section><span aria-hidden="true">✳</span><div><h3>Explain your approach</h3><p>Work through an algebra problem and tell Alfred how you got there. Use your voice or type it out.</p></div></section>
         <section><span aria-hidden="true">⌘</span><div><h3>Make your thinking clear</h3><p>Check what Alfred understood before it looks at your reasoning. A good question can uncover a missed assumption.</p></div></section>
         <section><span aria-hidden="true">✧</span><div><h3>Give it another go</h3><p>Refine your explanation, then try a fresh problem. The study studio keeps your learning evidence in view.</p></div></section>
-      </div> : <div className="alfred-about-copy"><p>Alfred is a curious computer with a simple idea: explaining something helps you understand it.</p><p>Bring your unfinished thinking, your “wait, why?” moments, and the steps you’re not quite sure about. There’s room to work it out here.</p><p className="alfred-about-prompt">Try hovering over my screen. I’m listening.</p></div>}
-      <a className="alfred-primary" href="/studio">Let’s start learning <span className="alfred-enter" aria-hidden="true">↵</span></a>
-    </dialog>
-  </main>
+      </div></section>
   <section className="alfred-faq" id="faq" aria-labelledby="alfred-faq-title">
     <div className="alfred-faq-intro"><span className="alfred-eyebrow">A few things you might be wondering</span><h2 id="alfred-faq-title">Curiosity goes<br/>both ways<span>.</span></h2><p>Good questions are a great place to start.</p><div className="alfred-faq-mark" aria-hidden="true">?</div></div>
     <div className="alfred-faq-list">
