@@ -1235,3 +1235,4 @@ textarea:focus {
 .shared-settings-panel{position:fixed;inset:15% 0 auto;z-index:200;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:28px;max-width:600px;width:90%;max-height:75vh;overflow:auto;box-shadow:0 20px 100px #16182766}
 .shared-settings-panel>button{float:right}
 @media(max-width:1200px){.workspace-header{grid-template-columns:1fr auto}.workspace-header nav{grid-column:1/-1;grid-row:2;width:100%;justify-content:flex-start}.workspace-settings-icon{grid-column:2;grid-row:1}}
+html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html,html:has(.alfred-experience){scroll-behavior:auto!important}}
