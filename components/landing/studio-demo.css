@@ -39,7 +39,8 @@
 .studio-demo-steps p{font-size:15px;line-height:1.55;color:#686e62;margin:0}
 
 /* Steps run in one row under the heading and the demo, using the full width of the section. */
-.alfred-how{row-gap:56px}
+/* A percentage row gap (landing.css sets gap:9%) is ignored when sizing the section but applied in layout, which made the content overflow into the FAQ. Fixed pixels instead. */
+@media (min-width:701px){.alfred-how.alfred-how{row-gap:56px}}
 .alfred-how .how-demo-root,.alfred-how .studio-demo-wrap{display:contents}
 .alfred-how .studio-demo-steps,.alfred-how .how-demo-root>.alfred-steps:not(.studio-demo-wrap){grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
 .alfred-how .studio-demo-steps li,.alfred-how .how-demo-root>.alfred-steps:not(.studio-demo-wrap) section{flex-direction:column;gap:10px;padding:22px 0 0}
