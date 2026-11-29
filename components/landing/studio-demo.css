@@ -59,3 +59,71 @@
 .sd-turn .sd-student{justify-self:end;align-self:start}
 @media (prefers-reduced-motion:reduce){.sd-passage,.sd-composer,.sd-student,.sd-alfred,.sd-saved{transition:none;transform:none}}
 .sd-composer textarea{min-height:0;height:64px}
+
+/* Dark theme (matches the How it works section: #191f29 page, #202735 cards, #343e52 lines) */
+html[data-theme=dark] .sd-window{background:#202735;border-color:#343e52;color:#e9edf6;box-shadow:0 22px 50px -26px #000a}
+html[data-theme=dark] .sd-bar{background:#1b2130;border-bottom-color:#343e52}
+html[data-theme=dark] .sd-bar i{background:#3a4458}
+html[data-theme=dark] .sd-bar span,html[data-theme=dark] .sd-label{color:#9aa4ba}
+html[data-theme=dark] .sd-row.is-done .sd-label{color:#94a6ff}
+html[data-theme=dark] .sd-file{background:#252d3f;border-color:#3a4458;color:#e9edf6}
+html[data-theme=dark] .sd-file.is-chosen{background:#2b3560;border-color:#94a6ff;color:#dfe5ff}
+html[data-theme=dark] .studio-demo .sd-file[data-cursor-hover]{border-color:#94a6ff}
+html[data-theme=dark] .sd-topic input,html[data-theme=dark] .sd-composer textarea{background:#1b2130;border-color:#3a4458;color:#e9edf6}
+html[data-theme=dark] .sd-topic input::placeholder,html[data-theme=dark] .sd-composer textarea::placeholder{color:#7f8aa3}
+html[data-theme=dark] .sd-topic button,html[data-theme=dark] .sd-composer button{background:#6f82f0;color:#0f1320}
+html[data-theme=dark] .sd-passage{background:#252d3f;border-left-color:#6f82f0;color:#cfd6e6}
+html[data-theme=dark] .sd-student{background:#2b3560;color:#dfe5ff}
+html[data-theme=dark] .sd-alfred{background:#1b2130;border-color:#343e52}
+html[data-theme=dark] .sd-verdict{background:#3d2e14;color:#ffc46b}
+html[data-theme=dark] .sd-saved{background:#163323;color:#7fd8a1}
+html[data-theme=dark] .sd-pause{background:#202735;border-color:#3a4458;color:#cfd6e6}
+html[data-theme=dark] .sd-pause:hover{background:#29334d;border-color:#4a5570}
+html[data-theme=dark] .studio-demo-steps li{border-top-color:#343e52}
+html[data-theme=dark] .studio-demo-steps li>span{color:#94a6ff}
+html[data-theme=dark] .studio-demo-steps h3{color:#e9edf6}
+html[data-theme=dark] .studio-demo-steps p{color:#b3bdd1}
+
+/* Several sessions: stacked sizers reserve the tallest one's height; a title-bar label shows which is playing. */
+.sd-stack{display:grid}
+.sd-stack>.sd-body{grid-area:1/1}
+.sd-sizer,.sd-sizer *{visibility:hidden!important;pointer-events:none}
+.sd-sizer *{transition:none!important;animation:none!important}
+.sd-scenario{margin-left:auto;margin-right:118px;display:flex;align-items:center;gap:5px;font-size:11px;color:#73766d}
+.sd-scenario b{width:6px;height:6px;border-radius:50%;background:#d9dccf;transition:background-color .3s,transform .3s}
+.sd-scenario b[data-on]{background:#475cda;transform:scale(1.25)}
+.sd-scenario em{font-style:normal;margin-left:4px;white-space:nowrap}
+html[data-theme=dark] .sd-scenario{color:#9aa4ba}
+html[data-theme=dark] .sd-scenario b{background:#3a4458}
+html[data-theme=dark] .sd-scenario b[data-on]{background:#94a6ff}
+@media (max-width:520px){.sd-scenario em{display:none}}
+
+/* Session picker beside the demo: fills the column under the heading on wide screens. */
+@media (min-width:901px){
+  .alfred-how>div:first-child{grid-column:1;grid-row:1}
+  .alfred-how .sd-sessions{grid-column:1;grid-row:2;align-self:start}
+  .alfred-how .studio-demo{grid-column:2;grid-row:1/3}
+  .alfred-how .studio-demo-steps{grid-row:3}
+}
+.sd-sessions{display:flex;flex-direction:column;gap:12px;max-width:420px}
+.sd-sessions-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a8d83}
+.sd-sessions ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sd-sessions button{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;text-align:left;padding:12px 14px;border:1px solid #dedfd6;border-radius:14px;background:#fff;color:#20211e;font:inherit;cursor:pointer;transition:border-color .2s,background-color .2s,box-shadow .2s}
+.sd-sessions button:hover{border-color:#b9bfe9;background:#fbfbff}
+.sd-sessions button:focus-visible{outline:3px solid #9ba5e0;outline-offset:2px}
+.sd-sessions button[aria-current]{border-color:#475cda;box-shadow:0 10px 24px -18px #475cda}
+.sd-sessions-name{font-weight:600;font-size:15px}
+.sd-sessions-topic{color:#73766d;font-size:13px;justify-self:end}
+.sd-sessions-bar{grid-column:1/-1;height:4px;border-radius:4px;background:#ecede6;overflow:hidden}
+.sd-sessions-bar i{display:block;height:100%;background:#475cda;border-radius:4px;transition:width .6s ease}
+.sd-sessions-caption{margin:2px 2px 0;font-size:14px;color:#686e62;min-height:1.5em}
+html[data-theme=dark] .sd-sessions-title{color:#9aa4ba}
+html[data-theme=dark] .sd-sessions button{background:#202735;border-color:#343e52;color:#e9edf6}
+html[data-theme=dark] .sd-sessions button:hover{background:#252d3f;border-color:#4a5570}
+html[data-theme=dark] .sd-sessions button[aria-current]{border-color:#94a6ff;box-shadow:none}
+html[data-theme=dark] .sd-sessions-topic{color:#9aa4ba}
+html[data-theme=dark] .sd-sessions-bar{background:#343e52}
+html[data-theme=dark] .sd-sessions-bar i{background:#94a6ff}
+html[data-theme=dark] .sd-sessions-caption{color:#b3bdd1}
+@media (prefers-reduced-motion:reduce){.sd-sessions-bar i{transition:none}}
+@media (max-width:900px){.sd-sessions{max-width:none}.sd-sessions ul{flex-direction:row;flex-wrap:wrap}.sd-sessions li{flex:1 1 140px}.sd-sessions-topic{display:none}}
