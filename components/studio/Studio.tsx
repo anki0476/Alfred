@@ -4,6 +4,7 @@
 import { lazy, memo, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { BookOpen, Check, FileText, Plus, X, Mic, MicOff, Pause, Play, RotateCcw, Send, Sparkles, Upload, Volume2, VolumeX, Lightbulb, NotebookPen } from "lucide-react";
 import { WorkspaceHeader } from "../WorkspaceHeader";
+import { AlfredMark } from "../AlfredMark";
 import { pomodoroCommand } from "../PomodoroTimer";
 import { usePremium } from "../Appearance";
 import type { MascotMood } from "../landing/RetroComputer";
@@ -37,7 +38,7 @@ const Conversation = memo(function Conversation({ messages, speaking, onSay, onS
     {messages.map((m, i) => m.role === "student"
       ? <p key={i} className="student-quote studio-student">“{m.text}”</p>
       : <article key={i} className={`alfred-response studio-alfred ${m.kind ? "is-" + m.kind : ""}`}>
-        <div className="response-avatar">a</div>
+        <div className="response-avatar" aria-hidden="true"><AlfredMark size={28}/></div>
         <div>
           <div className="response-heading"><strong>Alfred</strong>{m.verdict && <span className={`studio-verdict v-${m.verdict}`}>{verdictLabel[m.verdict]}</span>}{m.kind === "hint" && <span className="studio-verdict v-hint"><Lightbulb size={13} /> Hint</span>}</div>
           <p>{m.text}</p>

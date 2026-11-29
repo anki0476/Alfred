@@ -48,7 +48,7 @@ Spoken commands (English, Hinglish, Hindi): *finished / ho gaya*, *hint / hint d
 - **Long explanations are safe.** Speech is cut into ≤ 20 s pieces at natural pauses, measured against the room's own noise level, and any piece that fails to upload is kept and retried.
 - **It talks back naturally.** Replies are spoken sentence by sentence as soon as each is ready, with short filler lines ("let me check that against your notes…") while the model thinks.
 - **Pomodoro timer** in the header (25/5, long break every 4 sessions). It keeps running across pages, and Alfred announces breaks.
-- **Premium look** (default): mascot moods (thinking, happy, curious, hint), page transitions, a hand-drawn loader and a celebration moment. Turn it off in **Settings → Appearance → Premium look** (or add `?ui=classic` to the URL) for the original design.
+- **Premium look** (always enabled): mascot moods (thinking, happy, curious, hint), page transitions, a hand-drawn loader and a celebration moment. **Settings → Appearance → Dark theme** uses an animated sun/moon switch and remembers your theme on this device.
 
 ## How it works
 

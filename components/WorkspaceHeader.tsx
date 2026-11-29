@@ -4,11 +4,12 @@ import {Sparkles,NotebookPen,BookOpen,Settings2,X} from "lucide-react";
 import {GeneralSettings} from "./GeneralSettings";
 import {Appearance} from "./Appearance";
 import {PomodoroTimer} from "./PomodoroTimer";
+import {AlfredMark} from "./AlfredMark";
 export function WorkspaceHeader({active,onSettings,onStudio}:{active:string;onSettings?:()=>void;onStudio?:()=>void}) {
  const [settings,setSettings]=useState(false);
  const links=[['/studio','Study studio',Sparkles],['/notebook','Mistake notebook',NotebookPen],['/materials','Study material',BookOpen]] as const;
  return <><header className="workspace-header"><a className="brand" href="/" aria-label="Alfred home">
-          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="34" height="34" fill="none"><path d="M33 8C28 4 25 11 21 18C17 25 11 32 7 29C3 26 5 15 10 13C16 9 20 16 23 22C26 28 29 31 33 28" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
+          <span className="brand-mark" aria-hidden="true"><AlfredMark/></span>
           <span>
             alfred<span className="brand-period">.</span>
           </span>
