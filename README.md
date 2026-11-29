@@ -6,6 +6,8 @@ Alfred is a voice-first study companion built on the Feynman technique, for Indi
 
 Theme: **Inclusive education**, for India Runs on Voice (Scaler × Wispr Flow).
 
+**Live demo:** <https://alfred.ankiii.chatgpt.site> (open **Study studio**, pick a sample, and teach Alfred out loud; Chrome or Edge recommended).
+
 ## Quick start
 
 ```bash
@@ -29,7 +31,7 @@ Without Docker (Node 22.13+): `npm ci && npm run build && npm run serve`. Keys a
 
 ## What a student does
 
-1. **Bring material.** Upload notes, a chapter PDF or a photo of a textbook page, or pick a built-in sample (Maths, Physics, Biology).
+1. **Bring material.** Upload notes, chapter PDFs (up to 200 MB) or photos of pages, including **handwritten or scanned notes**, or pick a built-in sample (Maths, Physics, Biology). Add several files and Alfred searches them together.
 2. **Say the topic.** *"I'll teach you why a resistor doesn't use up current."* Alfred finds the matching passages in the material and confirms the scope.
 3. **Explain out loud.** Turn the mic on once and talk hands-free. Say **"finished"** when done.
 4. **Alfred responds, grounded in the source:**
@@ -39,7 +41,14 @@ Without Docker (Node 22.13+): `npm ci && npm run build && npm run serve`. Keys a
 5. **Stuck for 5 seconds?** Alfred asks *"Would you like a hint?"*. "Yes" gives a hint, "no" gets "take your time", and silence means it keeps listening.
 6. **Mistake Notebook.** Every gap is saved with the student's words, the right idea and the source quote. *"Alfred, revisit my mistakes"* asks a fresh question on the latest one; answering correctly without a hint clears it.
 
-Spoken commands (English, Hinglish, Hindi): *finished / ho gaya*, *hint / hint do*, *repeat / phir se*, *revisit my mistakes / galtiyan dikhao*, *new topic / naya topic*, *pause*, *resume*.
+Spoken commands (English, Hinglish, Hindi): *finished / ho gaya*, *hint / hint do*, *repeat / phir se*, *revisit my mistakes / galtiyan dikhao*, *new topic / naya topic*, *start timer / timer shuru karo*, *pause timer*, *pause*, *resume*.
+
+### Also in the box
+- **Fast on big files.** Each file is read once in the browser and cached: text PDFs are extracted with pdf.js; scanned or handwritten pages are transcribed once, in parallel. A local BM25 search then sends only the relevant pages, so naming a topic takes about 3–4 s whether the PDF has 8 pages or 800.
+- **Long explanations are safe.** Speech is cut into ≤ 20 s pieces at natural pauses, measured against the room's own noise level, and any piece that fails to upload is kept and retried.
+- **It talks back naturally.** Replies are spoken sentence by sentence as soon as each is ready, with short filler lines ("let me check that against your notes…") while the model thinks.
+- **Pomodoro timer** in the header (25/5, long break every 4 sessions). It keeps running across pages, and Alfred announces breaks.
+- **Premium look** (default): mascot moods (thinking, happy, curious, hint), page transitions, a hand-drawn loader and a celebration moment. Turn it off in **Settings → Appearance → Premium look** (or add `?ui=classic` to the URL) for the original design.
 
 ## How it works
 

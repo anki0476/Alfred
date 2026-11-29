@@ -89,9 +89,11 @@ Pilot (from Round 1): 100 students for 4 weeks, starting with board-exam student
 | R2-10 | P1/P7 | Browser speech fallback when no Sarvam key is set | ✅ Built |
 | R2-11 | P6 | Delete the Learning Journey and the Class 10 engine; three sample materials | ✅ Done |
 | R2-12 | P8 | Landing, About and README copy for the new vision | ✅ Done |
-| R2-13 | P7 | Live test with real keys and a microphone; fix whatever it finds | **Next** |
-| R2-14 | P7 | `docker compose up` from a fresh clone, then redeploy the live site | |
-| R2-15 | P8 | Pitch deck PDF and a 3-minute demo video script | |
+| R2-13 | P7 | Live test with real keys and a microphone; fix what it found (long explanations lost, slow PDFs, scroll lag) | ✅ Done |
+| R2-14 | P3 | Read each PDF once (text and scanned/handwritten), local search, several files at once, PDFs up to 200 MB | ✅ Done |
+| R2-15 | P6 | Premium look (switchable, classic kept): mascot moods, page transitions, hand-drawn loader, celebration; Pomodoro timer | ✅ Done |
+| R2-16 | P7 | `docker compose up` from a fresh clone; live site redeployed | ✅ Done |
+| R2-17 | P8 | Pitch deck PDF and a 3-minute demo video | Deck and script written; video to be recorded |
 
 **Later (Round 3):** the pattern map from Round 1 (recurring methods across the material), code-checked numerical answers, scope across several chapters ("cover chapters two to five"), and an "unsure" status for answers that are correct but shakily reasoned.
 
