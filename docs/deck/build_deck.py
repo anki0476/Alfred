@@ -40,6 +40,8 @@ def slide(kicker, heading, flow_left=None, flow_right=None, split=0.56):
         lw = (W - 96 - 30) * split
         Frame(48, 44, lw, H - 200, showBoundary=0, leftPadding=0, rightPadding=0).addFromList(flow_left, c)
         Frame(48 + lw + 30, 44, W - 96 - 30 - lw, H - 200, showBoundary=0, leftPadding=0, rightPadding=0).addFromList(flow_right, c)
+    for leftover in (head, flow_left or [], flow_right or []):
+        if leftover: raise SystemExit(f"Slide {page[0]} ({kicker}) overflows: {len(leftover)} item(s) didn't fit")
     c.showPage()
 
 P = lambda t, s=body: Paragraph(t, s)
@@ -88,7 +90,7 @@ slide("The solution", "Teach it to Alfred, out loud.",
      "<b>4. Right? Brush up.</b> Alfred confirms it matches your source, quotes the passage, and asks 2 to 3 fresh questions (one is always \"what would happen if...\").",
      "<b>5. Wrong? Get challenged.</b> Never just \"wrong\": a question that exposes the gap, then step-by-step guidance with the student doing each step.",
      "<b>6. Stuck for 5 seconds?</b> \"Would you like a hint?\" Yes, no or silence are all handled.",
-     "<b>7. Remember.</b> Every gap goes to a Mistake Notebook. \"Revisit my mistakes\" tests it again with a fresh question."]))
+     "<b>7. Remember.</b> Every gap goes to a Mistake Notebook, with a voice note of what the student said, and onto a revision to-do list. \"Revisit my mistakes\" tests it again with a fresh question."]))
 
 # 4. Users & market
 slide("Who it's for", "Every student who revises alone, starting with board-exam students.",
@@ -117,7 +119,8 @@ slide("Why students can trust it", "Grounded in their own source, never in guess
   B(["Every verdict, correction and hint <b>quotes the exact passage</b> from the student's material. Quotes are checked word for word against the source before they are shown.",
      "<b>Clarify before judging:</b> if a word or number was misheard, Alfred asks first. A mishearing is never recorded as a mistake.",
      "<b>Challenge, don't correct:</b> the student does the thinking. Alfred never reveals the answer before the student has tried and been probed.",
-     "<b>Evidence, not vibes:</b> a gap is cleared only when the student later answers a fresh question correctly without a hint.",
+     "<b>No quote, no verdict:</b> if the AI's quote isn't found in the source, Alfred shows no judgement at all and asks the student to restate.",
+     "<b>Evidence, not vibes:</b> a gap is <i>verified</i> only when the student later answers a fresh question correctly without a hint; ticking it off yourself is labelled as not yet retested.",
      "<b>Honest limits:</b> Alfred judges against what the material says; it does not claim to verify the material itself, and it says when the source doesn't cover something."]))
 
 # 7. Built for real material
@@ -133,16 +136,16 @@ slide("Built for real study material", "Fast on big, messy, handwritten files.",
 
 # 8. Product today
 slide("What's built (Round 2)", "A working product, not a mock-up.",
-  B(["Study Studio: material, topic, hands-free explanation, verdict, challenge, guidance, brush-ups, hint offer.",
-     "Mistake Notebook with revisit and resolve; private per learner.",
+  B(["Study Studio: hands-free explanation, grounded verdict, challenge, guidance, brush-ups, hint offer.",
+     "Mistake Notebook with retests, voice notes and verified status, plus a revision to-do list in sync.",
      "English and Hindi voice (Sarvam STT/TTS), spoken commands, browser-speech fallback.",
-     "PDF text extraction (pdf.js), one-time transcription of scans, local BM25 search across files.",
-     "Pomodoro focus timer (Alfred announces breaks), premium UI with a reacting mascot.",
-     "Runs with <b>docker compose up</b> without any keys; 43 automated tests; live at alfred.ankiii.chatgpt.site."]),
+     "pdf.js text extraction, one-time reading of scans, local search across files.",
+     "Pomodoro timer, reacting mascot, sessions that survive a reload, live demo in English and Hindi.",
+     "Runs with <b>docker compose up</b> without any keys; 53 automated tests; live at alfred.ankiii.chatgpt.site."]),
   [P("<b>Stack</b>", body), P("Next.js-compatible app on a Cloudflare Worker (local D1/SQLite), Docker for self-hosting.", small),
    P("<b>AI</b>", body), P("OpenAI Responses (GPT-6 Luna) for reading sources, verdicts, guidance and hints. Strict schemas, quote checks, lenient parsing so small slips never break a session.", small),
    P("<b>Voice</b>", body), P("Sarvam Saaras (speech-to-text) and Bulbul (text-to-speech) for Indian languages; browser speech as fallback.", small),
-   P("<b>Privacy</b>", body), P("Files stay in the browser; only relevant passages are sent; recordings are discarded after transcription.", small)], split=0.58)
+   P("<b>Privacy</b>", body), P("Files stay in the browser; only relevant passages are sent. A recording is kept only for an explanation with a mistake, only in the student's browser, and is deleted with the mistake.", small)], split=0.58)
 
 # 9. Dependencies & risks
 slide("What it depends on", "Every dependency has a fallback.",

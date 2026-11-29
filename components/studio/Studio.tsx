@@ -163,6 +163,7 @@ export default function Studio() {
         setLevel(saved!.level); setTopic(saved!.topic); setTopicInput(saved!.topicInput); setPassages(saved!.passages);
         setStage(saved!.stage); setQuestion(saved!.question); setBrushQueue(saved!.brushQueue); setRevisitId(saved!.revisitId);
         setMessages(saved!.messages); setDraft(saved!.draft); draftRef.current = saved!.draft;
+        setAssisted(Boolean(saved!.assisted)); revisitHelped.current = Boolean(saved!.revisitHelped);
         setPhase(saved!.phase);
         restored.current = true;
       })();
@@ -183,7 +184,7 @@ export default function Studio() {
         const session: SavedSession = {
           v: 1, savedAt: Date.now(), materialIds: [material, ...extras].map((m) => m.id),
           phase, level, topic, topicInput, passages, stage, question, brushQueue, revisitId,
-          messages: messages.slice(-60), draft,
+          messages: messages.slice(-60), draft, assisted, revisitHelped: revisitHelped.current,
         };
         localStorage.setItem(SESSION_KEY, JSON.stringify(session));
       } catch { /* storage full or blocked: the session just won't survive a reload */ }
@@ -191,7 +192,7 @@ export default function Studio() {
     pendingSave.current = write;
     const timer = setTimeout(write, 400);
     return () => clearTimeout(timer);
-  }, [material, extras, phase, level, topic, topicInput, passages, stage, question, brushQueue, revisitId, messages, draft]);
+  }, [material, extras, phase, level, topic, topicInput, passages, stage, question, brushQueue, revisitId, messages, draft, assisted]);
   useEffect(() => {
     const flush = () => pendingSave.current?.();
     const onVisibility = () => { if (document.visibilityState === "hidden") flush(); };

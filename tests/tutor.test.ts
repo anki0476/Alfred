@@ -97,6 +97,9 @@ test("a saved study session is restored, and an unanswered explanation goes back
   assert.equal(readSession(JSON.stringify({ ...session, materialIds: [] }), now), null);
   const answered = { ...session, messages: [...session.messages, { role: "alfred" as const, text: "Matches your notes." }] };
   assert.equal(readSession(JSON.stringify(answered), now)?.messages.length, 3);
+  // Help used during a retest survives a reload, so a later correct answer is not counted as unaided.
+  const helped = readSession(JSON.stringify({ ...session, stage: "revisit", revisitId: "gap:1", assisted: true, revisitHelped: true }), now);
+  assert.equal(helped?.assisted, true); assert.equal(helped?.revisitHelped, true);
 });
 
 test("sloppy model output is cleaned up instead of failing the turn", async () => {

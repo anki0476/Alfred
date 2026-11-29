@@ -21,6 +21,10 @@ export type SavedSession = {
   revisitId: string | null;
   messages: SavedMessage[];
   draft: string;
+  /** A hint was used on the current question (so a correct answer isn't an unaided retest). */
+  assisted?: boolean;
+  /** During a retest, Alfred had to guide the student: a later correct answer doesn't verify the mistake. */
+  revisitHelped?: boolean;
 };
 
 /** Parse a stored session; null if missing, malformed, expired or empty. */

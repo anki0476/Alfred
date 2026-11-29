@@ -38,12 +38,16 @@ Without Docker (Node 22.13+): `npm ci && npm run build && npm run serve`. Keys a
    - **Correct:** "That matches your notes", plus 2–3 brush-up questions (one is always a changed example: "what would happen if…").
    - **Wrong or incomplete:** Alfred never just says "wrong". It asks a question that exposes the gap, then guides **one step at a time** until the student gets there.
    - **Unclear:** Alfred asks for clarification first, so a mishearing is never a mistake.
+   - **No quote, no verdict:** a judgement is shown only if its quote is found word for word in the student's material; otherwise Alfred asks the student to restate instead of guessing.
 5. **Stuck for 5 seconds?** Alfred asks *"Would you like a hint?"*. "Yes" gives a hint, "no" gets "take your time", and silence means it keeps listening.
-6. **Mistake Notebook.** Every gap is saved with the student's words, the right idea and the source quote. *"Alfred, revisit my mistakes"* asks a fresh question on the latest one; answering correctly without a hint clears it.
+6. **Mistake Notebook.** Every gap is saved with the student's words, the right idea and the source quote, plus **a voice note of the explanation that had the mistake** ("Hear what I said", with a transcript that follows playback; kept only in the student's browser). *"Alfred, revisit my mistakes"* asks a fresh question on it; only a correct answer **without a hint** marks it *verified*. Ticking it off yourself shows "marked by you, not yet retested".
+7. **Revision to-do.** A to-do icon next to the timer: hover to peek, click to open. Every mistake appears as a "Revise: …" task automatically, in sync with the notebook, and students can add their own tasks.
 
 Spoken commands (English, Hinglish, Hindi): *finished / ho gaya*, *hint / hint do*, *repeat / phir se*, *revisit my mistakes / galtiyan dikhao*, *new topic / naya topic*, *start timer / timer shuru karo*, *pause timer*, *pause*, *resume*.
 
 ### Also in the box
+- **Sessions survive a reload.** The material, topic, conversation, current question and draft are restored; an explanation interrupted mid-request goes back into the text box.
+- **Landing page demo.** "How it works" plays silent sample sessions (Physics, the same lesson in Hindi, Maths, Biology) with scripted cursors; visitors can pick a session or pause it.
 - **Fast on big files.** Each file is read once in the browser and cached: text PDFs are extracted with pdf.js; scanned or handwritten pages are transcribed once, in parallel. A local BM25 search then sends only the relevant pages, so naming a topic takes about 3–4 s whether the PDF has 8 pages or 800.
 - **Long explanations are safe.** Speech is cut into ≤ 20 s pieces at natural pauses, measured against the room's own noise level, and any piece that fails to upload is kept and retried.
 - **It talks back naturally.** Replies are spoken sentence by sentence as soon as each is ready, with short filler lines ("let me check that against your notes…") while the model thinks.
