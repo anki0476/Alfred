@@ -19,7 +19,9 @@ import { SAMPLES, MAX_FILE_BYTES, findMaterial, loadSample, materialPages, prepa
 import { selectExcerpts, type SourceDoc } from "../../lib/retrieve";
 import { SESSION_KEY, readSession, type SavedSession } from "../../lib/studio-session";
 import { isOpen, nextToRevisit, type NotebookEntry } from "../../lib/notebook";
-import { levels, type Exchange, type Language, type Level, type Passage, type Stage, type TurnResult, type Verdict } from "../../lib/tutor";
+import type { Exchange, Language, Passage, Stage, TurnResult, Verdict } from "../../lib/tutor";
+import { levels, type Level } from "../../lib/levels";
+import { audioUrl, keepSpeech, storedSpeech } from "../../lib/tts-cache";
 import "./studio.css";
 
 type Phase = "source" | "topic" | "explain" | "done";
@@ -49,6 +51,12 @@ const Conversation = memo(function Conversation({ messages, speaking, onSay, onS
 
 const readingLabel = (name: string, done: number, total: number, stage: "text" | "scan") =>
   stage === "scan" ? `Reading your notes in ${name} · page ${done} of ${total} (first time only)` : `Reading ${name} · page ${done} of ${total}`;
+
+/** Short lines Alfred says often: synthesised once per browser and kept. */
+function fillerLines(language: Language) {
+  const t = phrases[language];
+  return [...t.thinking.turn, ...t.thinking.scope, ...t.thinking.hint, ...t.thinking.revisit, t.hintOffer, t.takeYourTime, t.startExplaining, t.topicDone, t.tooShort, t.brushUpIntro(2), t.brushUpIntro(3), t.noMistakes, t.askTopic].flatMap((x) => splitForSpeech(x));
+}
 
 async function postJSON<T>(body: unknown): Promise<T> {
   const r = await fetch("/api/tutor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -91,7 +99,6 @@ export default function Studio() {
   const [voiceReplies, setVoiceReplies] = useState(true);
   const [hintOffer, setHintOffer] = useState(false);
   const [audioStuck, setAudioStuck] = useState(false); // a recorded piece is waiting to upload (kept, retryable)
-  const [level01, setLevel01] = useState(0);
   const p = phrases[language];
   const premium = usePremium();
   const [moodFlash, setMoodFlash] = useState<{ mood: MascotMood; until: number } | null>(null);
@@ -121,7 +128,12 @@ export default function Studio() {
   const fillerTurn = useRef(0);
   const sayRef = useRef<(text: string) => Promise<void>>(async () => {});
   const stopRef = useRef<() => void>(() => {});
-  const showLevel = (v: number) => { if (Math.abs(v - levelShown.current) >= 0.08 || (v === 0 && levelShown.current !== 0)) { levelShown.current = v; setLevel01(v); } };
+  // The mic level updates many times a second: it goes straight to a CSS variable and the mascot, not through React state.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const showLevel = (v: number) => { if (Math.abs(v - levelShown.current) >= 0.04 || (v === 0 && levelShown.current !== 0)) { levelShown.current = v; shellRef.current?.style.setProperty("--voice-level", v.toFixed(2)); } };
+  const onSayMessage = useRef((text: string) => void sayRef.current(text)).current;   // stable, so the memoised conversation doesn't re-render
+  const onStopSpeech = useRef(() => stopRef.current()).current;
+  const pendingSave = useRef<(() => void) | null>(null);
   const upload = useRef<HTMLInputElement>(null);
   const conversationEnd = useRef<HTMLDivElement>(null);
 
@@ -155,18 +167,31 @@ export default function Studio() {
   }, []);
   useEffect(() => { try { localStorage.setItem("alfred-language", language); localStorage.setItem("alfred-level", level); } catch {} }, [language, level]);
   useEffect(() => { conversationEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages.length]);
+  // Saved a moment after changes settle (not on every keystroke), and immediately when the page is hidden or closed.
   useEffect(() => {
     if (!restored.current) return;
-    try {
-      if (phase === "source" || !material) { localStorage.removeItem(SESSION_KEY); return; }
-      const session: SavedSession = {
-        v: 1, savedAt: Date.now(), materialIds: [material, ...extras].filter((m): m is Material => Boolean(m)).map((m) => m.id),
-        phase, level, topic, topicInput, passages, stage, question, brushQueue, revisitId,
-        messages: messages.slice(-60), draft,
-      };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    } catch { /* storage full or blocked: the session just won't survive a reload */ }
+    const write = () => {
+      pendingSave.current = null;
+      try {
+        if (phase === "source" || !material) { localStorage.removeItem(SESSION_KEY); return; }
+        const session: SavedSession = {
+          v: 1, savedAt: Date.now(), materialIds: [material, ...extras].map((m) => m.id),
+          phase, level, topic, topicInput, passages, stage, question, brushQueue, revisitId,
+          messages: messages.slice(-60), draft,
+        };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      } catch { /* storage full or blocked: the session just won't survive a reload */ }
+    };
+    pendingSave.current = write;
+    const timer = setTimeout(write, 400);
+    return () => clearTimeout(timer);
   }, [material, extras, phase, level, topic, topicInput, passages, stage, question, brushQueue, revisitId, messages, draft]);
+  useEffect(() => {
+    const flush = () => pendingSave.current?.();
+    const onVisibility = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush); document.addEventListener("visibilitychange", onVisibility);
+    return () => { window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onVisibility); flush(); };
+  }, []);
 
   // ---------- speaking ----------
   function stopSpeech() {
@@ -179,10 +204,13 @@ export default function Studio() {
     const key = `${lang}|${text}`;
     const cached = audioCache.current.get(key);
     if (cached) return cached;
+    const keep = text.length <= 160 && fillerLines(lang).includes(text);
+    if (keep) { const stored = await storedSpeech(key); if (stored) { audioCache.current.set(key, stored); return stored; } }
     const r = await fetch("/api/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 2400), language: lang }) });
     const v = await r.json() as { audio?: string; error?: string };
     if (!r.ok || !v.audio) throw new Error(v.error || "Spoken reply failed.");
     if (text.length <= 160) audioCache.current.set(key, v.audio);
+    if (keep) void keepSpeech(key, v.audio);
     return v.audio;
   }
   async function say(content: string | string[], filler = false) {
@@ -205,7 +233,7 @@ export default function Studio() {
           if (generation !== speechGeneration.current) return;
           if (i + 1 < chunks.length) { next = speechAudio(chunks[i + 1], lang); next.catch(() => {}); }
           await new Promise<void>((resolve) => {
-            const player = new Audio(`data:audio/wav;base64,${audio}`);
+            const player = new Audio(audioUrl(audio));
             audioRef.current = player;
             player.onended = () => resolve(); player.onerror = () => resolve(); player.onpause = () => resolve();
             player.play().catch(() => resolve());
@@ -230,6 +258,11 @@ export default function Studio() {
     const phrase = options[fillerTurn.current++ % options.length];
     setBusy(phrase);
     return say(phrase, true);
+  }
+  /** Release the request lock once (the reply is on screen); a later cleanup can't unlock a newer request. */
+  function lock(onRelease?: () => void) {
+    let held = true;
+    return () => { if (!held) return; held = false; onRelease?.(); setBusy(""); inFlight.current = false; };
   }
   function alfred(text: string, extra: Partial<Message> = {}) {
     setMessages((m) => [...m, { role: "alfred", text, ...extra }]);
@@ -337,10 +370,10 @@ export default function Studio() {
   useEffect(() => {
     if (!configured?.sarvam || !material || !voiceReplies) return;
     let cancelled = false;
-    const t = phrases[language];
-    const lines = [...t.thinking.turn, ...t.thinking.scope, ...t.thinking.hint, ...t.thinking.revisit, t.hintOffer, t.takeYourTime, t.startExplaining, t.topicDone, t.tooShort, t.brushUpIntro(2), t.brushUpIntro(3), t.noMistakes].flatMap((x) => splitForSpeech(x));
-    (async () => { for (const line of lines) { if (cancelled) return; try { await speechAudio(line, language); } catch { return; } } })();
-    return () => { cancelled = true; };
+    const lines = fillerLines(language);
+    // Start after the page settles; lines already kept in this browser cost no request.
+    const start = setTimeout(() => void (async () => { for (const line of lines) { if (cancelled) return; try { await speechAudio(line, language); } catch { return; } } })(), 1500);
+    return () => { cancelled = true; clearTimeout(start); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [configured?.sarvam, material?.id, language, voiceReplies]);
 
@@ -383,6 +416,7 @@ export default function Studio() {
     const filler = think("scope"); setError(""); setTopicInput(wanted);
     const slow = [setTimeout(() => setBusy("Still working: matching your topic to the exact passages"), 9000),
       setTimeout(() => setBusy("Almost there"), 20000)];
+    const release = lock(() => slow.forEach(clearTimeout));
     setMessages([{ role: "student", text: wanted }]);
     try {
       // 1. Text of every chosen file (read once, cached). Images and scanned PDFs have no text layer.
@@ -411,15 +445,16 @@ export default function Studio() {
       }
       const v = await r.json() as { status: string; topic: string; summary: string; passages: Passage[]; error?: string };
       if (!r.ok) throw new Error(v.error || "Alfred could not read your material.");
-      if (v.status !== "ready") { alfred(v.summary, { kind: "info" }); setPhase("topic"); await filler; void say(v.summary); return; }
-      setTopic(v.topic || wanted); setPassages(v.passages); setStage("explain"); setQuestion(""); setBrushQueue([]); setRevisitId(null); setDraft(""); setAssisted(false);
+      if (v.status !== "ready") { alfred(v.summary, { kind: "info" }); setPhase("topic"); release(); await filler; void say(v.summary); return; }
+      setSaved(0); setTopic(v.topic || wanted); setPassages(v.passages); setStage("explain"); setQuestion(""); setBrushQueue([]); setRevisitId(null); setDraft(""); setAssisted(false);
       setPhase("explain");
       const line = join(v.summary, p.startExplaining);
       alfred(line, { evidence: v.passages });
+      release();
       await filler;
       await say([v.summary, p.startExplaining]);
     } catch (e) { setError(e instanceof Error ? e.message : "Alfred could not read your material."); }
-    finally { slow.forEach(clearTimeout); setBusy(""); inFlight.current = false; }
+    finally { release(); }
   }
   async function submitTurn(textOverride?: string) {
     if (inFlight.current) return;
@@ -437,6 +472,7 @@ export default function Studio() {
     const explanation = (textOverride ?? draftRef.current).trim();
     if (explanation.split(/\s+/).length < 3) { inFlight.current = false; void say(p.tooShort); setError(p.tooShort); return; }
     const filler = think("turn"); setError(""); setHintOffer(false); offerPending.current = false;
+    const release = lock();
     const history = messages.filter((m) => m.kind !== "info").slice(-10).map(({ role, text }) => ({ role, text: text.length > 1500 ? text.slice(0, 1500) + "…" : text }));
     setMessages((m) => [...m, { role: "student", text: explanation }]);
     setDraft(""); draftRef.current = "";
@@ -470,6 +506,7 @@ export default function Studio() {
       }
       const line = parts.join(" ");
       alfred(line, { verdict: result.verdict, evidence: result.evidence });
+      release();
       if (result.verdict === "correct") { flash("happy"); chime(parts.includes(p.topicDone) ? "celebrate" : "correct"); }
       else if (result.verdict !== "unclear") flash("curious");
       await filler;
@@ -477,39 +514,45 @@ export default function Studio() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Alfred could not check that.");
       setDraft(explanation); setMessages((m) => m.slice(0, -1));
-    } finally { setBusy(""); inFlight.current = false; }
+    } finally { release(); }
   }
   async function requestHint() {
     setHintOffer(false); offerPending.current = false;
-    if (phase !== "explain" || busy) return;
+    if (phase !== "explain" || busy || inFlight.current) return;
+    inFlight.current = true;
     const filler = think("hint");
+    const release = lock();
     try {
       const { hint } = await postJSON<{ hint: string }>({ operation: "hint", topic, level, language, material: material?.name || "", passages, question, partial: draftRef.current });
       setAssisted(true);
       alfred(hint, { kind: "hint" }); flash("hint", 6000);
+      release();
       await filler;
       await say(hint);
     } catch { void say(p.hintFailed); }
-    finally { setBusy(""); lastSpeech.current = Date.now(); }
+    finally { release(); lastSpeech.current = Date.now(); }
   }
   async function revisit(id?: string) {
-    if (busy) return;
+    if (busy || inFlight.current) return;
+    inFlight.current = true;
     const filler = think("revisit"); setError("");
+    const release = lock();
     try {
       const r = await fetch("/api/notebook"); const v = await r.json() as { entries: NotebookEntry[]; error?: string };
       if (!r.ok) throw new Error(v.error || "Your notebook could not load.");
       const entry = (id && v.entries.find((e) => e.id === id && isOpen(e))) || nextToRevisit(v.entries);
-      if (!entry) { setBusy(""); alfred(p.noMistakes, { kind: "info" }); await say(p.noMistakes); return; }
+      if (!entry) { release(); alfred(p.noMistakes, { kind: "info" }); await say(p.noMistakes); return; }
       const entryPassages = entry.sources.filter((s) => s.text.length >= 8).slice(0, 5).map((s) => ({ location: s.title.slice(0, 160), quote: s.text.slice(0, 900) }));
       const entryTopic = entry.topic || entry.title.slice(0, 300);
       const { question: q } = await postJSON<{ question: string }>({ operation: "revisit", topic: entryTopic, level: entry.level || level, language, material: entry.material || "", passages: entryPassages, claim: entry.claim || entry.explanation.slice(0, 600), correction: entry.feedback.slice(0, 900) });
-      revisitHelped.current = false;
+      revisitHelped.current = false; setSaved(0);
       setTopic(entryTopic); setPassages(entryPassages); setStage("revisit"); setQuestion(q); setRevisitId(entry.id); setBrushQueue([]); setDraft(""); setAssisted(false);
       setMessages([{ role: "alfred", text: q, evidence: [] }]); setPhase("explain");
-      setBusy("");
+      release();
       await filler;
       await say(q);
-    } catch (e) { setError(e instanceof Error ? e.message : "Revisit failed."); setBusy(""); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Revisit failed."); }
+    finally { release(); }
   }
   function newTopic() {
     setPhase(material ? "topic" : "source"); setMessages([]); setTopic(""); setTopicInput(""); setPassages([]); setDraft(""); setStage("explain"); setQuestion(""); setBrushQueue([]); setRevisitId(null);
@@ -520,7 +563,7 @@ export default function Studio() {
 
   // ---------- every utterance comes through here ----------
   handler.current = (text: string) => {
-    if (paused) { if (parseVoiceCommand(text).command === "resume") { setPaused(false); } return; }
+    if (paused) { if (parseVoiceCommand(text).command === "resume") { setPaused(false); heard(); } return; }
     const { command, rest } = parseVoiceCommand(text);
     if (offerPending.current) {
       offerPending.current = false; setHintOffer(false);
@@ -547,10 +590,10 @@ export default function Studio() {
   const statusLabel = paused ? "Paused" : busy ? busy : speaking ? "Alfred is speaking" : listening ? (phase === "topic" || phase === "done" ? "Listening for your topic" : "Listening — explain away") : "Microphone off";
   const canExplain = phase === "explain" && !busy;
   return (
-    <div className="app-shell">
+    <div className="app-shell" ref={shellRef} style={{ "--voice-level": 0 } as CSSProperties}>
       <WorkspaceHeader active="/studio" />
       <main className="main">
-        {(listening || speaking) && <div className="voice-notch-dock"><div className={`voice-notch ${listening ? "is-listening" : ""} is-active`} style={{ "--voice-level": level01 } as CSSProperties}>
+        {(listening || speaking) && <div className="voice-notch-dock"><div className={`voice-notch ${listening ? "is-listening" : ""} is-active`}>
           <VoiceOrb listening={listening && !speaking} />
           <span className="notch-label" role="status">{statusLabel}</span>
           {speaking ? <button className="notch-action" onClick={stopSpeech}><VolumeX size={14} /> Skip</button>
@@ -562,7 +605,7 @@ export default function Studio() {
             <span className="eyebrow">TEACH TO UNDERSTAND</span>
             <h1>Teach it to Alfred.</h1>
             <p>Bring your material, pick a topic, and explain it out loud. Alfred checks you against your own source.</p>
-            <div className="studio-mascot"><Suspense fallback={<div className="computer-mount" aria-hidden="true" />}><RetroComputer sound={false} faceOnly listening={listening && !(premium && busy)} voiceLevel={level01} mood={!premium ? "idle" : busy ? "thinking" : moodFlash && moodFlash.until > Date.now() ? moodFlash.mood : phase === "done" ? "happy" : "idle"} /></Suspense></div>
+            <div className="studio-mascot"><Suspense fallback={<div className="computer-mount" aria-hidden="true" />}><RetroComputer sound={false} faceOnly listening={listening && !(premium && busy)} voiceLevelSource={levelShown} mood={!premium ? "idle" : busy ? "thinking" : moodFlash && moodFlash.until > Date.now() ? moodFlash.mood : phase === "done" ? "happy" : "idle"} /></Suspense></div>
           </div>
 
           {configured && !configured.openai && <div className="notice"><div><strong>OpenAI key not set</strong><p>Alfred needs OPENAI_API_KEY on the server to read material and check explanations. Everything else still opens.</p></div></div>}
@@ -603,15 +646,15 @@ export default function Studio() {
           </section>}
 
           {/* Step 3 — the conversation */}
-          {messages.length > 0 && <Conversation messages={messages} speaking={speaking} onSay={(t) => void sayRef.current(t)} onStop={() => stopRef.current()} endRef={conversationEnd} />}
+          {messages.length > 0 && <Conversation messages={messages} speaking={speaking} onSay={onSayMessage} onStop={onStopSpeech} endRef={conversationEnd} />}
 
           {hintOffer && <div className="notice studio-hint-offer" role="status"><div><strong>{p.hintOffer}</strong><p>Say “yes” or “no” — or just keep explaining.</p></div><div className="button-row"><button className="primary-button" onClick={() => void requestHint()}>Yes, a hint</button><button className="secondary-button" onClick={() => { offerPending.current = false; setHintOffer(false); void say(p.takeYourTime); }}>No thanks</button></div></div>}
 
           {/* Composer */}
-          {phase === "explain" && <section className={`composer-card ${listening ? "voice-listening" : ""}`} style={{ "--voice-level": level01 } as CSSProperties}>
+          {phase === "explain" && <section className={`composer-card ${listening ? "voice-listening" : ""}`}>
             <div className="composer-heading"><span className="small-label">{stage === "brush_up" ? `BRUSH-UP · ${brushQueue.length} LEFT` : stage === "guide" ? "STEP BY STEP" : stage === "revisit" ? "REVISIT" : "YOUR EXPLANATION"}</span><span className={`live-state ${listening ? "is-recording" : ""}`}>{listening && <span className="record-dot" />}{statusLabel}</span></div>
             {question && <p className="studio-current-question">{question}</p>}
-            <textarea aria-label="Your explanation" placeholder={listening ? "Start talking — your words appear here…" : "Explain it in your own words…"} value={draft} maxLength={4000} disabled={!canExplain} onChange={(e) => setDraft(e.target.value)} />
+            <textarea aria-label="Your explanation" placeholder={listening ? "Start talking — your words appear here…" : "Explain it in your own words…"} value={draft} maxLength={4000} disabled={!canExplain} onChange={(e) => { setDraft(e.target.value); heard(); }} />
             {interim && <p className="studio-interim" aria-live="off">{interim}…</p>}
             {audioStuck && <div className="audio-retry"><span>Part of your explanation is waiting to be transcribed. It's kept here until it goes through.</span><button className="text-button" onClick={() => { setError(""); void drain(); }}>Retry</button></div>}
             <div className="composer-actions">
@@ -638,11 +681,11 @@ export default function Studio() {
           </section>}
 
           {/* Session controls */}
-          {material && <div className="session-controls studio-controls">
+          {(material || phase !== "source") && <div className="session-controls studio-controls">
             {phase !== "source" && engine && (listening
               ? <button className="text-button" onClick={() => void stopListening()}><MicOff size={15} /> Mic off</button>
               : <button className="text-button" onClick={() => void startListening()}><Mic size={15} /> Mic on</button>)}
-            {listening && <button className="text-button" onClick={() => { setPaused(!paused); stopSpeech(); }}>{paused ? <Play size={15} /> : <Pause size={15} />}{paused ? "Resume" : "Pause"}</button>}
+            {listening && <button className="text-button" onClick={() => { setPaused(!paused); stopSpeech(); heard(); }}>{paused ? <Play size={15} /> : <Pause size={15} />}{paused ? "Resume" : "Pause"}</button>}
             <label className="voice-toggle"><input type="checkbox" checked={voiceReplies} onChange={(e) => { setVoiceReplies(e.target.checked); if (!e.target.checked) stopSpeech(); }} /> Spoken replies</label>
             <label className="studio-select">Language <select value={language} onChange={(e) => setLanguage(e.target.value as Language)}>{Object.entries(languageNames).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <button className="text-button" onClick={() => void revisit()}><NotebookPen size={15} /> Revisit my mistakes</button>

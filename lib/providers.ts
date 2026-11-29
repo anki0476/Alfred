@@ -99,7 +99,7 @@ export async function speak(text: string, language: "en-IN" | "hi-IN" = "en-IN")
         language_code: language,
         model: env.SARVAM_TTS_MODEL || "bulbul:v3",
         speaker: env.SARVAM_SPEAKER || "shubh",
-        output_audio_codec: "wav",
+        output_audio_codec: "mp3", // about 3x smaller than WAV, so replies start sooner on slow connections
         speech_sample_rate: 22050,
       }),
     },

@@ -32,7 +32,7 @@ export async function enforceRequestBudget(request: Request, db?: BudgetDB): Pro
       const path = new URL(request.url).pathname.replace(/\/$/, "");
       const group = path === "/api/speech" ? "voice" : path === "/api/read" ? "reading" : "practice";
       // Reading = one-time page transcription of scanned notes (a long book needs many batches).
-      const policy = { voice: [60, 3000, 10000], reading: [60, 2000, 10000], practice: [30, 1000, 5000] }[group];
+      const policy = { voice: [120, 3000, 10000], reading: [60, 2000, 10000], practice: [30, 1000, 5000] }[group];
       const gates: [string, number, number][] = [
         [`${group}:${peer}:minute`, policy[0], 60],
         [`${group}:hour`, policy[1], 3600], [`${group}:day`, policy[2], 86400],

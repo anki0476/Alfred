@@ -1,19 +1,24 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { MeetAlfred } from "./MeetAlfred";
 
 import { PopLink } from "../ui/pop-button";
 import { AnnotatedText } from "../ui/annotated-text";
-import { RetroComputer } from "./RetroComputer";
 import { SmoothScroll } from "../SmoothScroll";
 import "./landing.css";
+
+// The 3D computer (three.js) loads as its own chunk, so the page is interactive before the scene is built.
+const RetroComputer = lazy(() => import("./RetroComputer").then((m) => ({ default: m.RetroComputer })));
 
 export default function LandingPage() {
   const [meetPose, setMeetPose] = useState({ x: 0, y: 0, height: 850 });
   const [meeting, setMeeting] = useState(false);
   const sound = false;
   const [intro, setIntro] = useState(0);
+  // Build the scene just after the first paint, in its own task, so it never stacks onto hydration.
+  const [sceneReady, setSceneReady] = useState(false);
+  useEffect(() => { let t = 0; const f = requestAnimationFrame(() => { t = window.setTimeout(() => setSceneReady(true), 0); }); return () => { cancelAnimationFrame(f); clearTimeout(t); }; }, []);
 
   return <div className={`alfred-experience ${meeting ? "is-meeting" : ""}`} style={{ "--meet-x": `${meetPose.x}px`, "--meet-y": `${meetPose.y}px`, "--meet-height": `${meetPose.height}px` } as CSSProperties}><SmoothScroll /><main className="alfred-landing" id="home">
     <a className="alfred-skip" href="#start-learning">Skip to start learning</a>
@@ -32,7 +37,7 @@ export default function LandingPage() {
       </nav>
     </header>
 
-    <div className="alfred-centerpiece" key={intro}><RetroComputer sound={sound} showcase={meeting}/></div>
+    <div className="alfred-centerpiece" key={intro}><Suspense fallback={<div className="computer-mount" aria-hidden="true" />}>{sceneReady ? <RetroComputer sound={sound} showcase={meeting}/> : <div className="computer-mount" aria-hidden="true" />}</Suspense></div>
 
     {meeting && <MeetAlfred onClose={() => setMeeting(false)}/>}
     <div className="alfred-side-note"><span className="alfred-asterisk" aria-hidden="true">✳</span><p>You do the explaining.<br/>I’ll check it against your notes.</p></div>

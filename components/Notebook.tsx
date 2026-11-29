@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { WorkspaceHeader } from "./WorkspaceHeader";
-import { BooksShowcase } from "./ui/books-showcase";
+// The 3D notebook (three.js) downloads alongside the entries instead of blocking the page.
+const showcaseChunk = () => import("./ui/books-showcase");
+const BooksShowcase = lazy(() => showcaseChunk().then((m) => ({ default: m.BooksShowcase })));
 import { NotebookReader } from "./NotebookReader";
 import { isOpen, type NotebookEntry } from "../lib/notebook";
 import "./notebook.css";
@@ -15,7 +17,7 @@ export default function Notebook() {
     try { const r = await fetch("/api/notebook"); const v = await r.json() as { entries: NotebookEntry[]; error?: string }; if (!r.ok) throw Error(v.error || "Please retry."); setEntries(v.entries); setError(""); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   }
-  useEffect(() => { void refresh(); const focus = () => void refresh(); window.addEventListener("focus", focus); return () => window.removeEventListener("focus", focus); }, []);
+  useEffect(() => { void showcaseChunk(); void refresh(); const focus = () => void refresh(); window.addEventListener("focus", focus); return () => window.removeEventListener("focus", focus); }, []);
   async function act(entry: NotebookEntry, operation: "resolve" | "reopen" | "delete") {
     if (busy) return;
     if (operation === "delete" && !window.confirm("Delete this notebook entry? This can't be undone.")) return;
@@ -32,7 +34,7 @@ export default function Notebook() {
       : page !== null ? <NotebookReader entries={entries} initialPage={page} onClose={() => setPage(null)} busy={busy}
         onRevisit={(e) => { window.location.href = `/studio?revisit=${encodeURIComponent(e.id)}`; }}
         onResolve={(e) => void act(e, "resolve")} onReopen={(e) => void act(e, "reopen")} onDelete={(e) => void act(e, "delete")} />
-      : <><BooksShowcase books={books} heroTitle="Notebook" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) setPage(0); }} />
+      : <><Suspense fallback={<div className="notebook-showcase" aria-hidden="true" />}><BooksShowcase books={books} heroTitle="Notebook" navTitle="YOUR LEARNING, REVISITED" showDetailPanel={false} className="notebook-showcase" onBookSelect={(book) => { if (book) setPage(0); }} /></Suspense>
         <div className="notebook-summary"><button className="text-button" onClick={() => setPage(0)}>Open mistake notebook · {entries.length} saved · {open} to practise</button>{open > 0 && <a className="primary-button" href="/studio?revisit=next">Revisit my mistakes</a>}</div></>}
   </section></main></div>;
 }

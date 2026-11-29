@@ -7,12 +7,14 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 // The supplied typing component's timed key-down/key-up behavior, rebuilt around
 // a front-facing, real-time 3D version of the user's retro computer reference.
 export type MascotMood = "idle" | "thinking" | "happy" | "curious" | "hint";
-export function RetroComputer({ sound, showcase = false, faceOnly = false, listening = false, voiceLevel = 0, mood = "idle" }: { sound: boolean; showcase?: boolean; faceOnly?: boolean; listening?: boolean; voiceLevel?: number; mood?: MascotMood }) {
+export function RetroComputer({ sound, showcase = false, faceOnly = false, listening = false, voiceLevel = 0, voiceLevelSource, mood = "idle" }: { sound: boolean; showcase?: boolean; faceOnly?: boolean; listening?: boolean; voiceLevel?: number; /** live mic level read every frame (avoids re-rendering the parent) */ voiceLevelSource?: { current: number }; mood?: MascotMood }) {
   const listeningRef = useRef(listening);
   const moodRef = useRef<MascotMood>(mood);
   useEffect(() => { moodRef.current = mood; }, [mood]);
   const voiceLevelRef = useRef(voiceLevel);
   useEffect(() => { listeningRef.current = listening; voiceLevelRef.current = Math.max(0, Math.min(1, voiceLevel)); }, [listening, voiceLevel]);
+  const levelSourceRef = useRef(voiceLevelSource);
+  levelSourceRef.current = voiceLevelSource;
   const faceOnlyRef = useRef(faceOnly);
   useEffect(() => { faceOnlyRef.current = faceOnly; }, [faceOnly]);
   const showcaseRef = useRef(showcase);
@@ -163,7 +165,7 @@ export function RetroComputer({ sound, showcase = false, faceOnly = false, liste
       }
       if(listeningRef.current){
         // Actual microphone energy drives the display; silence stays calm.
-        const energy=voiceLevelRef.current;
+        const energy=levelSourceRef.current ? Math.max(0, Math.min(1, levelSourceRef.current.current)) : voiceLevelRef.current;
         for(let bar=0;bar<19;bar++){
           const envelope=1-Math.abs(bar-9)/12;
           const motion=reduced ? .75 : .45+.55*Math.abs(Math.sin(now/170+bar*.65));

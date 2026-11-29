@@ -2,8 +2,8 @@
 import { z } from "zod";
 
 export type Language = "en-IN" | "hi-IN";
-export type Level = "school" | "college" | "competitive";
-export const levels: Record<Level, string> = { school: "School", college: "College", competitive: "Competitive exam" };
+import type { Level } from "./levels";
+export { levels, type Level } from "./levels";
 export type Stage = "explain" | "guide" | "brush_up" | "revisit";
 export type Verdict = "correct" | "partial" | "incorrect" | "unclear";
 
