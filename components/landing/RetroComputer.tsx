@@ -6,8 +6,11 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 // The supplied typing component's timed key-down/key-up behavior, rebuilt around
 // a front-facing, real-time 3D version of the user's retro computer reference.
-export function RetroComputer({ sound, showcase = false, faceOnly = false, listening = false, voiceLevel = 0 }: { sound: boolean; showcase?: boolean; faceOnly?: boolean; listening?: boolean; voiceLevel?: number }) {
+export type MascotMood = "idle" | "thinking" | "happy" | "curious" | "hint";
+export function RetroComputer({ sound, showcase = false, faceOnly = false, listening = false, voiceLevel = 0, mood = "idle" }: { sound: boolean; showcase?: boolean; faceOnly?: boolean; listening?: boolean; voiceLevel?: number; mood?: MascotMood }) {
   const listeningRef = useRef(listening);
+  const moodRef = useRef<MascotMood>(mood);
+  useEffect(() => { moodRef.current = mood; }, [mood]);
   const voiceLevelRef = useRef(voiceLevel);
   useEffect(() => { listeningRef.current = listening; voiceLevelRef.current = Math.max(0, Math.min(1, voiceLevel)); }, [listening, voiceLevel]);
   const faceOnlyRef = useRef(faceOnly);
@@ -23,9 +26,11 @@ export function RetroComputer({ sound, showcase = false, faceOnly = false, liste
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
     catch { setFallback(true); return; }
-    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 1.5), 2));
+    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 1), faceOnlyRef.current ? 1.5 : 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.3;
@@ -100,19 +105,25 @@ export function RetroComputer({ sound, showcase = false, faceOnly = false, liste
     let text = reduced ? message : '', index = 0, nextType = performance.now()+2800, userUntil = 0, raf = 0, lastDraw = '', audio: AudioContext | null = null;
     let pointerX=0, pointerY=0;
     let cursorX=-10000,cursorY=-10000,screenHoverStart:number|null=null,eyesUntil=0,eyesActive=false;
+    let bounds:DOMRect=renderer.domElement.getBoundingClientRect(),visible=true,pointerMoved=true;
     let happyUntil=0,nextBlink=performance.now()+3000,blinkUntil=0;
-    let gazeX=0,gazeY=0,lastGazeTime=0,happyBlend=0;
+    let gazeX=0,gazeY=0,lastGazeTime=0,happyBlend=0,thinkBlend=0,curiousBlend=0,hintBlend=0;
     function drawEyes(now:number) {
       if(now>=nextBlink){blinkUntil=now+140;nextBlink=now+2800+Math.random()*3200;}
-      const happy=!listeningRef.current && (((showcaseRef.current || faceOnlyRef.current) && (reduced || now%8000>4500))||now<happyUntil),blinking=now<blinkUntil;
+      const mood=moodRef.current;
+      const happy=mood==='happy' || (!listeningRef.current && mood==='idle' && (((showcaseRef.current || faceOnlyRef.current) && (reduced || now%8000>4500))||now<happyUntil)),blinking=now<blinkUntil;
       ctx.fillStyle='#071310';ctx.fillRect(0,0,1024,680);
       const r=renderer.domElement.getBoundingClientRect();
       const gx=THREE.MathUtils.clamp((cursorX-r.left-r.width/2)/(r.width*.25),-1,1);
-      const gy=THREE.MathUtils.clamp((cursorY-r.top-r.height*.45)/(r.height*.25),-1,1);
+      let gy=THREE.MathUtils.clamp((cursorY-r.top-r.height*.45)/(r.height*.25),-1,1);
+      let gxMood=gx;
+      if(mood==='thinking'){gxMood=.7+Math.sin(now/900)*.15;gy=-.85;}else if(mood==='hint'){gxMood=0;gy=-.9;}else if(mood==='curious'){gxMood=-.35;gy=-.25;}
       const elapsed=lastGazeTime?Math.min((now-lastGazeTime)/1000,.05):1/60;
       lastGazeTime=now;
       const follow=1-Math.exp(-10*elapsed);
-      gazeX+=(gx*48-gazeX)*follow;gazeY+=(gy*36-gazeY)*follow;
+      gazeX+=(gxMood*48-gazeX)*follow;gazeY+=(gy*36-gazeY)*follow;
+      const ease=1-Math.exp(-8*elapsed);
+      thinkBlend+=((mood==='thinking'?1:0)-thinkBlend)*ease;curiousBlend+=((mood==='curious'?1:0)-curiousBlend)*ease;hintBlend+=((mood==='hint'?1:0)-hintBlend)*ease;
       const dx=gazeX,dy=gazeY;
       ctx.fillStyle='#70ff80';ctx.shadowColor='#40ff66';ctx.shadowBlur=16;
       happyBlend+=((happy?1:0)-happyBlend)*(1-Math.exp(-9*elapsed));
@@ -122,8 +133,9 @@ export function RetroComputer({ sound, showcase = false, faceOnly = false, liste
         // Morph six adjoining pixel columns from a capsule into a smile arch.
         for(let column=0;column<6;column++){
           const edge=column===0||column===5;
-          const normalTop=blinking?328:edge?256:232;
-          const normalHeight=blinking?24:edge?168:216;
+          const squint=x===336&&!blinking?curiousBlend:0;
+          const normalTop=(blinking?328:edge?256:232)+squint*70;
+          const normalHeight=(blinking?24:edge?168:216)-squint*120;
           const archTop=[316,292,280,280,292,316][column];
           ctx.fillRect(x+dx+mix(column*16,-12+column*24),dy+mix(normalTop,archTop),mix(16,24)+.25,mix(normalHeight,edge?48:24));
         }
@@ -133,6 +145,22 @@ export function RetroComputer({ sound, showcase = false, faceOnly = false, liste
       ctx.fillRect(476+dx,400+smileY,24,24);ctx.fillRect(548+dx,400+smileY,24,24);
       ctx.fillRect(500+dx,424+smileY,48,24);
       ctx.globalAlpha=1;
+      if(thinkBlend>.02){
+        // Three pixel dots bouncing in turn: "let me think".
+        ctx.globalAlpha=thinkBlend;
+        for(let i=0;i<3;i++){const hop=reduced?0:Math.max(0,Math.sin(now/170-i*.9))*18;ctx.fillRect(452+i*48,520-hop,24,24);}
+        ctx.globalAlpha=1;
+      }
+      if(hintBlend>.02){
+        // A small pixel lightbulb above the eyes, gently glowing.
+        ctx.globalAlpha=hintBlend*(reduced?1:.8+.2*Math.sin(now/260));
+        ctx.fillStyle='#ffe27a';ctx.shadowColor='#ffd23f';
+        const bx=488,by=60;
+        ctx.fillRect(bx+8,by,32,8);ctx.fillRect(bx,by+8,48,40);ctx.fillRect(bx+8,by+48,32,10);
+        ctx.fillStyle='#9fb8a4';ctx.shadowBlur=0;ctx.fillRect(bx+12,by+62,24,7);ctx.fillRect(bx+12,by+72,24,7);
+        ctx.fillStyle='#70ff80';ctx.shadowColor='#40ff66';ctx.shadowBlur=16;
+        ctx.globalAlpha=1;
+      }
       if(listeningRef.current){
         // Actual microphone energy drives the display; silence stays calm.
         const energy=voiceLevelRef.current;
@@ -177,24 +205,34 @@ export function RetroComputer({ sound, showcase = false, faceOnly = false, liste
     const onKey=(e:KeyboardEvent)=>{if(showcaseRef.current||faceOnlyRef.current)return;if(host.getBoundingClientRect().bottom <= 0 || host.getBoundingClientRect().top >= window.innerHeight)return;if(document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey||e.altKey||(e.target instanceof HTMLElement&&['INPUT','TEXTAREA','BUTTON','A'].includes(e.target.tagName)))return;if(e.key.length===1||e.key==='Backspace'||e.key==='Enter'){if(e.key===' '||e.key==='Backspace')e.preventDefault();type(e.key);}};
     const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
     const onTap=(e:PointerEvent)=>{if(faceOnlyRef.current)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);if(raycaster.intersectObject(screenMesh,false).length){const now=performance.now();cursorX=e.clientX;cursorY=e.clientY;eyesActive=true;eyesUntil=now+2000;happyUntil=now+2500;return;}const hit=raycaster.intersectObjects(keyMeshes,false)[0];if(hit){const label=hit.object.userData.label;type(label==='space'?' ':label==='⌫'?'Backspace':label==='enter'?'Enter':label.length===1?label:'',false);press(label,true);}};
-    const onMove=(e:PointerEvent)=>{if(e.pointerType!=='mouse')return;cursorX=e.clientX;cursorY=e.clientY;const r=host.getBoundingClientRect();pointerX=(e.clientX-r.left)/r.width-.5;pointerY=(e.clientY-r.top)/r.height-.5;};
-    const onLeave=()=>{pointerX=0;pointerY=0;cursorX=-10000;cursorY=-10000;};
+    const onMove=(e:PointerEvent)=>{if(e.pointerType!=='mouse'||!visible)return;cursorX=e.clientX;cursorY=e.clientY;pointerMoved=true;const r=bounds;pointerX=(e.clientX-r.left)/r.width-.5;pointerY=(e.clientY-r.top)/r.height-.5;};
+    const onLeave=()=>{pointerX=0;pointerY=0;cursorX=-10000;cursorY=-10000;pointerMoved=true;};
     window.addEventListener('keydown',onKey);renderer.domElement.addEventListener('pointerdown',onTap);window.addEventListener('pointermove',onMove);document.documentElement.addEventListener('pointerleave',onLeave);window.addEventListener('blur',onLeave);
-    const resize=()=>{const width=host.clientWidth,height=host.clientHeight;renderer.setSize(width,height);camera.aspect=width/height;camera.position.z=camera.aspect<1.15?13.3:11.8;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(host);resize();
-    let firstFrame=true,wasActive=false, pose=0, poseVelocity=0, previousFrame=0;
-    const animate=(now:number)=>{raf=requestAnimationFrame(animate);if(document.hidden)return;const active=host.getBoundingClientRect().bottom > 0 && host.getBoundingClientRect().top < window.innerHeight;if(!firstFrame&&!active){wasActive=false;return;}if(active&&!wasActive){nextType=now+350;wasActive=true;}if(!faceOnlyRef.current&&!reduced&&active&&now>nextType&&now>userUntil){if(index===0)text='';const char=message[index];text+=char;press(char);index++;nextType=now+55+Math.random()*70;if(index===message.length){index=0;nextType=now+4200;}}
-      const bounds=renderer.domElement.getBoundingClientRect();
-      pointer.set((cursorX-bounds.left)/bounds.width*2-1,-(cursorY-bounds.top)/bounds.height*2+1);
-      raycaster.setFromCamera(pointer,camera);
-      const overScreen=raycaster.intersectObject(screenMesh,false).length>0;
+    const resize=()=>{const width=host.clientWidth,height=host.clientHeight;renderer.setSize(width,height);camera.aspect=width/height;camera.position.z=camera.aspect<1.15?13.3:11.8;camera.updateProjectionMatrix();bounds=renderer.domElement.getBoundingClientRect();pointerMoved=true;};const observer=new ResizeObserver(resize);observer.observe(host);resize();
+    // Intro choreography: the hero arrow draws first; typing and the cursor blink start after it.
+    const introUntil=performance.now()+3300;
+    let firstFrame=true,wasActive=false, pose=0, poseVelocity=0, previousFrame=0, lastRender=0, scrollingUntil=0;
+    // Visibility without per-frame layout reads.
+    const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;bounds=renderer.domElement.getBoundingClientRect();});visibility.observe(host);
+    // Pause drawing while the page scrolls so scrolling stays on budget; the last frame stays on screen.
+    const onScroll=()=>{scrollingUntil=performance.now()+140;pointerMoved=true;};window.addEventListener('scroll',onScroll,{passive:true,capture:true});
+    const frameGap=faceOnlyRef.current?33:0;
+    const animate=(now:number)=>{raf=requestAnimationFrame(animate);if(document.hidden)return;const active=visible;if(!firstFrame&&!active){wasActive=false;return;}if(!firstFrame&&(now<scrollingUntil||now-lastRender<frameGap))return;lastRender=now;if(active&&!wasActive){nextType=Math.max(now+350,faceOnlyRef.current?0:introUntil);wasActive=true;}if(!faceOnlyRef.current&&!reduced&&active&&now>nextType&&now>userUntil){if(index===0)text='';const char=message[index];text+=char;press(char);index++;nextType=now+55+Math.random()*70;if(index===message.length){index=0;nextType=now+4200;}}
+      // Raycast only when the pointer or page actually moved.
+      let overScreen=screenHoverStart!==null;
+      if(pointerMoved){pointerMoved=false;bounds=renderer.domElement.getBoundingClientRect();pointer.set((cursorX-bounds.left)/bounds.width*2-1,-(cursorY-bounds.top)/bounds.height*2+1);raycaster.setFromCamera(pointer,camera);overScreen=raycaster.intersectObject(screenMesh,false).length>0;}
       if(overScreen){screenHoverStart??=now;if(eyesActive||now-screenHoverStart>=300){eyesActive=true;eyesUntil=now+2000;}}
       else {screenHoverStart=null;if(now>=eyesUntil)eyesActive=false;}
-      const display=text+(!reduced&&Math.floor(now/650)%2===0?' ▌':'');if(showcaseRef.current||faceOnlyRef.current||eyesActive){drawEyes(now);lastDraw='';}else if(display!==lastDraw){drawScreen(display);lastDraw=display;}
-      for(const key of keyMeshes)key.position.y=THREE.MathUtils.lerp(key.position.y,key.userData.rest-(now<key.userData.until?.07:0),.4);
-      const dt=Math.min((now-previousFrame)/1000 || 1/60,.033);previousFrame=now;const target=showcaseRef.current?1:0;if(reduced){pose=target;}else{poseVelocity+=(90*(target-pose)-18*poseVelocity)*dt;pose+=poseVelocity*dt;}model.position.y=pose*.18;model.scale.setScalar(1+pose*.08);
-      if(!reduced&&!faceOnlyRef.current){model.rotation.y=THREE.MathUtils.lerp(model.rotation.y,THREE.MathUtils.clamp(pointerX,-.5,.5)*.11-pose*.28,.035);model.rotation.x=THREE.MathUtils.lerp(model.rotation.x,THREE.MathUtils.clamp(pointerY,-.5,.5)*.025,.035);}renderer.render(scene,camera);if(firstFrame){firstFrame=false;}
+      // Render on demand: only when something visible changed (screen text, eyes, keys, pose, tilt).
+      let dirty=firstFrame;
+      const display=text+(!reduced&&now>introUntil&&Math.floor(now/650)%2===0?' ▌':'');if(showcaseRef.current||faceOnlyRef.current||eyesActive){drawEyes(now);lastDraw='';dirty=true;}else if(display!==lastDraw){drawScreen(display);lastDraw=display;dirty=true;}
+      for(const key of keyMeshes){const before=key.position.y;key.position.y=THREE.MathUtils.lerp(before,key.userData.rest-(now<key.userData.until?.07:0),.4);if(Math.abs(key.position.y-before)>1e-4)dirty=true;}
+      const dt=Math.min((now-previousFrame)/1000 || 1/60,.033);previousFrame=now;const target=showcaseRef.current?1:0;const poseBefore=pose;if(reduced){pose=target;}else{poseVelocity+=(90*(target-pose)-18*poseVelocity)*dt;pose+=poseVelocity*dt;}model.position.y=pose*.18;model.scale.setScalar(1+pose*.08);let moved=Math.abs(pose-poseBefore)>1e-5;
+      if(!reduced&&!faceOnlyRef.current){const ry=model.rotation.y,rx=model.rotation.x;model.rotation.y=THREE.MathUtils.lerp(ry,THREE.MathUtils.clamp(pointerX,-.5,.5)*.11-pose*.28,.035);model.rotation.x=THREE.MathUtils.lerp(rx,THREE.MathUtils.clamp(pointerY,-.5,.5)*.025,.035);if(Math.abs(model.rotation.y-ry)+Math.abs(model.rotation.x-rx)>2e-5)moved=true;}
+      if(moved){dirty=true;renderer.shadowMap.needsUpdate=true;}
+      if(dirty)renderer.render(scene,camera);if(firstFrame){firstFrame=false;}
     };raf=requestAnimationFrame(animate);
-    return()=>{cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('keydown',onKey);renderer.domElement.removeEventListener('pointerdown',onTap);window.removeEventListener('pointermove',onMove);document.documentElement.removeEventListener('pointerleave',onLeave);window.removeEventListener('blur',onLeave);void audio?.close();scene.traverse(obj=>{if(obj instanceof THREE.Mesh){obj.geometry.dispose();const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>{Object.values(mat).forEach(v=>{if(v instanceof THREE.Texture)v.dispose();});mat.dispose();});}});renderer.dispose();renderer.domElement.remove();};
+    return()=>{cancelAnimationFrame(raf);observer.disconnect();visibility.disconnect();window.removeEventListener('scroll',onScroll,{capture:true});window.removeEventListener('keydown',onKey);renderer.domElement.removeEventListener('pointerdown',onTap);window.removeEventListener('pointermove',onMove);document.documentElement.removeEventListener('pointerleave',onLeave);window.removeEventListener('blur',onLeave);void audio?.close();scene.traverse(obj=>{if(obj instanceof THREE.Mesh){obj.geometry.dispose();const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>{Object.values(mat).forEach(v=>{if(v instanceof THREE.Texture)v.dispose();});mat.dispose();});}});renderer.dispose();renderer.domElement.remove();};
   }, []);
   return <div className="computer-mount" ref={mount}>{fallback && <div className="alfred-fallback" role="img" aria-label="Alfred, a friendly retro computer"><div>{faceOnly ? <strong className="computer-fallback-face">◕ ‿ ◕</strong> : <><span>ALFRED / OS</span><strong>Hello, I’m Alfred.</strong><p>Teach me your thinking.<br/>Let’s figure it out.</p><b>▌</b></>}</div><i/><footer>▰ ▰ ▰ ▰ ▰ ▰ ▰ ▰</footer></div>}</div>;
 }

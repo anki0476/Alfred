@@ -1,3 +1,5 @@
+import { VoiceSegmenter } from "./voice-segmenter";
+
 export type AudioSegment = { blob: Blob; transcript: string | null };
 
 function wav(samples: number[], sampleRate: number) {
@@ -30,10 +32,21 @@ function wav(samples: number[], sampleRate: number) {
   return new Blob([buffer], { type: "audio/wav" });
 }
 
+export type RecordOptions = {
+  /** Emit a segment after this much silence following speech (utterance capture). */
+  pauseMs?: number;
+  /** While true, captured audio is discarded (e.g. while Alfred is speaking). */
+  ignore?: () => boolean;
+  /** Called whenever speech energy is detected. */
+  onSpeech?: () => void;
+};
+const SPEECH_RMS = 0.015;
+
 export async function recordVoice(
   onSegment: (segment: Blob) => void,
   onLevel: (level: number) => void = () => {},
   onDisconnect: () => void = () => {},
+  options: RecordOptions = {},
 ) {
   // Resume during the initiating keyboard/click gesture, before permission awaits.
   const context = new AudioContext({ sampleRate: 16000 });
@@ -83,13 +96,26 @@ export async function recordVoice(
     const sampleRate = context.sampleRate;
     let samples: number[] = [];
     let stopped = false;
+    // Utterance mode: pause-aware segments that are always short enough to transcribe (≤ 20 s).
+    const segmenter = options.pauseMs ? new VoiceSegmenter({ sampleRate, pauseMs: options.pauseMs }) : null;
     let resolveFlush: (() => void) | null = null;
     capture.port.onmessage = (event) => {
       if (event.data === "flushed") {
         resolveFlush?.();
         return;
       }
-      for (const sample of event.data as Float32Array) samples.push(sample);
+      const chunk = event.data as Float32Array;
+      if (segmenter) {
+        // While Alfred speaks, his own voice is dropped (the segmenter keeps its noise estimate).
+        if (options.ignore?.()) { const rest = segmenter.flush(); if (rest) onSegment(wav(Array.from(rest), sampleRate)); return; }
+        const { segments, speech } = segmenter.push(chunk);
+        if (speech) options.onSpeech?.();
+        for (const segment of segments) onSegment(wav(Array.from(segment), sampleRate));
+        return;
+      }
+      if (options.ignore?.()) { samples = []; return; }
+      for (const sample of chunk) samples.push(sample);
+      if (Math.sqrt(chunk.reduce((sum, x) => sum + x * x, 0) / Math.max(1, chunk.length)) > SPEECH_RMS) options.onSpeech?.();
       // Every segment is a complete WAV below Sarvam's 30-second REST limit.
       if (samples.length >= sampleRate * 20) {
         onSegment(wav(samples, sampleRate));
@@ -111,7 +137,9 @@ export async function recordVoice(
       });
       capture.disconnect();
       silence.disconnect();
-      if (samples.length) onSegment(wav(samples, sampleRate));
+      const rest = segmenter?.flush();
+      if (rest) onSegment(wav(Array.from(rest), sampleRate));
+      else if (!segmenter && samples.length) onSegment(wav(samples, sampleRate));
       await context?.close();
     };
   } catch (error) {

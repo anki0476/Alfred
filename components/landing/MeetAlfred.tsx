@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 
 const chapters = [
-  { label: "Meet Alfred", title: "A curious mind.\nOn your side.", text: "Hello, I’m Alfred. Think of me as the study companion you can teach. Bring me a problem and explain how you would solve it—in your own words, out loud or in writing. I’ll listen to your reasoning, ask a useful question, and help you explore the steps you’re not quite sure about." },
+  { label: "Meet Alfred", title: "A curious mind.\nOn your side.", text: "Hello, I’m Alfred. Think of me as the study companion you can teach. Bring me your notes, pick a topic and teach it to me out loud, in English, Hindi or Hinglish. I’ll check what you say against your own material, ask the question that exposes a gap, and walk you through the steps you’re not quite sure about." },
   { label: "The Feynman technique", title: "To understand it,\ntry teaching it.", text: "The Feynman technique is a simple learning cycle: choose an idea, explain it simply, notice where your explanation gets stuck, then revisit the material and try again. Clear words reveal unclear thinking. You don’t need a perfect explanation to begin; the gaps tell you what to work on next." },
-  { label: "The Alfred experience", title: "From “I think so”\nto “now I see.”", text: "Alfred turns that cycle into a conversation. Explain an algebra solution, check what I understood, and work through a follow-up question. Use the study material to refine your reasoning, then test it on a fresh problem. Your learning evidence and mistake notebook give you something concrete to return to. For now, we’re starting with a focused algebra practice set." },
+  { label: "The Alfred experience", title: "From “I think so”\nto “now I see.”", text: "Alfred turns that cycle into a conversation. Upload any chapter, tell me what you’ll teach, and start talking. Get it right and I’ll brush you up with fresh questions; get it wrong and I’ll challenge your reasoning and guide you step by step. Every gap lands in your Mistake Notebook, ready for “Alfred, revisit my mistakes.”" },
 ];
 
 export function MeetAlfred({ onClose }: { onClose: () => void }) {

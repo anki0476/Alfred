@@ -1,9 +1,9 @@
-import {SmoothScroll} from "../components/SmoothScroll";
 import {GlobalMusic} from "../components/GlobalMusic";
 import type { Metadata } from "next";
 import "./globals.css";
 import "./theme.css";
-import {ThemeInit} from "../components/Appearance";
+import "./premium.css";
+import {ThemeInit, earlyThemeScript} from "../components/Appearance";
 import CursorEffects from "../components/CursorEffects";
 import { InteractionSounds } from "../components/InteractionSounds";
 
@@ -22,8 +22,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="antialiased"><ThemeInit /><SmoothScroll /><InteractionSounds /><CursorEffects />{children}<GlobalMusic /></body>
+    <html lang="en" data-ui="premium" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: earlyThemeScript }} /></head>
+      <body className="antialiased"><ThemeInit /><InteractionSounds /><CursorEffects />{children}<GlobalMusic /></body>
     </html>
   );
 }

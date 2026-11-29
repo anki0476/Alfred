@@ -19,12 +19,12 @@ export async function POST(request: Request) {
         { headers: { "Cache-Control": "no-store" } },
       );
     }
-    const { text } = z
-      .object({ text: z.string().trim().min(1).max(2400) })
+    const { text, language } = z
+      .object({ text: z.string().trim().min(1).max(2400), language: z.enum(["en-IN", "hi-IN"]).optional() })
       .strict()
       .parse(await readJson(request, 16000));
     return Response.json(
-      { audio: await speak(text) },
+      { audio: await speak(text, language) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

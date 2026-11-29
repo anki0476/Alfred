@@ -1,10 +1,30 @@
-import {getLearningIdentity} from "../../../lib/learning-identity";
-import {learningDB,loadLearning} from "../../../lib/adaptive-storage";
-import {projectNotebook,type NotebookEntry} from "../../../lib/unified-notebook";
-import type {SessionState} from "../../../lib/pack";
-export const dynamic="force-dynamic";
-export async function GET(request:Request){try{
- const {userId}=await getLearningIdentity(request);const db=learningDB();
- const [learning,sessions,items]=await Promise.all([loadLearning(userId),db.prepare("SELECT id,state FROM sessions WHERE user_id=?").bind(userId).all<{id:string;state:string}>(),db.prepare("SELECT entry FROM notebook_items WHERE user_id=?").bind(userId).all<{entry:string}>()]);
- return Response.json({version:learning.version,current:!!learning.state.current,entries:projectNotebook(learning.state,sessions.results.map(s=>({id:s.id,state:JSON.parse(s.state) as SessionState})),items.results.map(r=>JSON.parse(r.entry) as NotebookEntry))},{headers:{"Cache-Control":"no-store"}});
-}catch{return Response.json({error:"Your notebook could not load. Please retry."},{status:503});}}
+import { z } from "zod";
+import { readJson } from "../../../lib/request-security";
+import { getLearningIdentity } from "../../../lib/learning-identity";
+import { AppError } from "../../../lib/app-error";
+import { listNotebook, resolveEntry, updateEntry } from "../../../lib/server/notebook";
+
+export const dynamic = "force-dynamic";
+const reply = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function GET(request: Request) {
+  try {
+    const { userId } = await getLearningIdentity(request);
+    return reply({ entries: await listNotebook(userId) });
+  } catch { return reply({ error: "Your notebook could not load. Please retry." }, 503); }
+}
+
+const action = z.object({ operation: z.enum(["resolve", "reopen", "delete"]), id: z.string().min(1).max(120) }).strict();
+export async function POST(request: Request) {
+  try {
+    const { userId } = await getLearningIdentity(request);
+    const { operation, id } = action.parse(await readJson(request, 4000));
+    if (operation === "resolve") await resolveEntry(userId, id);
+    if (operation === "reopen") await updateEntry(userId, id, (e) => ({ ...e, resolved: false, resolvedAt: undefined, status: "Needs practice" }));
+    if (operation === "delete") await updateEntry(userId, id, () => null);
+    return reply({ entries: await listNotebook(userId) });
+  } catch (error) {
+    if (error instanceof AppError) return reply({ error: error.message }, error.status);
+    return reply({ error: "The notebook could not be updated. Please retry." }, 400);
+  }
+}

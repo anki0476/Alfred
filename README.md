@@ -1,50 +1,74 @@
 # Alfred
 
-Alfred is a voice-first Feynman study companion for CBSE Class 10 Mathematics Standard (041). The existing Studio, Learning Journey and Mistake Notebook use one learner record. The interface, fonts, navigation and voice controls are retained.
+**Bring what you're studying. Teach it to Alfred out loud. Alfred checks you against your own source, challenges you when you're wrong, and doesn't let go until you really get it.**
 
-## Runtime learning flow
+Alfred is a voice-first study companion built on the Feynman technique, for Indian students revising on their own: school, college or competitive exams, in English, Hindi or Hinglish.
 
-1. A 52-concept graph covers the seven units in the official 2026–27 syllabus. Prerequisites and curriculum boundaries are metadata, not a question bank.
-2. The scheduler selects a diagnostic, suspected-gap probe, Decisions follow-up, due review, or weak prerequisite. GPT-6 Luna generates an original question from CBSE source excerpts, mastery evidence, prior mistakes and recent questions.
-3. Before presentation, references must match supplied sources, applicable rational calculations/roots/identities must pass the bounded checker, and a separate GPT-6 Luna call solves the question without seeing the proposed answer. Invalid questions are retried once, then rejected without changing saved learning.
-4. GPT-6 Luna interprets an English or Hinglish explanation, quoting the student's actual words. The student confirms or corrects this interpretation. Correct guesses and unclear reasoning do not establish mastery.
-5. The OpenAI Decisions API, also pinned to GPT-6 Luna, chooses among permitted teaching actions. GPT generates contextual feedback, and a second review checks that feedback before anything is saved.
-6. One atomic versioned update saves the attempt, feedback, evidence estimate and review date. Studio and Journey share this state. The notebook projects these attempts, earlier studio records and uploaded-material feedback without creating a separate mastery system. Later demonstrated answers update prior mistake status. Correction replays earlier evidence and removes dependent later changes.
+Theme: **Inclusive education**, for India Runs on Voice (Scaler × Wispr Flow).
 
-Generation and reasoning use Responses; routing uses Decisions. Both model IDs are pinned in lib/models.ts. Sarvam handles STT/TTS. API keys remain in server secrets; .dev.vars is ignored.
+## Quick start
 
-## Scope and limits
+```bash
+git clone https://github.com/anki0476/Alfred.git
+cd Alfred
+docker compose up --build
+```
 
-All 52 concepts are eligible for self-contained text practice. Missing-diagram questions are rejected. Calculation checks cover rational arithmetic, degree-two polynomial identities and rational roots; they do not formally verify geometry proofs, general symbolic mathematics, or every claim in an explanation. Proofs and teaching are AI-reviewed. Model agreement is not a correctness guarantee.
+Open <http://localhost:3000>. The app starts and shows its main screen **without any keys**. Features that need a key say so ("OpenAI key not set"). In Chrome or Edge the microphone still works through the browser's built-in speech recognition.
 
-Difficulty follows the requested 1–2, 2–3 and 3–5 mark reasoning/application demands, not an empirically calibrated question model. Full-syllabus mapping does not mean exhaustive subject-expert validation. Coverage labels state these limits. Sixteen sampled live topics span all seven units; repeat sampling and independent teacher review remain necessary.
+For the full experience, copy `.env.example` to `.env`, fill in your keys and run `docker compose up --build` again. Notebook data persists in the `alfred-data` Docker volume.
 
-Mastery uses a transparent heuristic: supported success adds .25/.30/.35 by level, an assessed difficulty subtracts .25, unclear evidence leaves the estimate unchanged. First success schedules one day; due successes double intervals to 30 days; lapses schedule ten minutes. Early practice does not postpone a pending review. These are evidence estimates, not board grades.
+| Variable | Needed for | Without it |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Reading material, checking explanations, hints, brush-up questions | Studio shows "OpenAI key not set" |
+| `SARVAM_API_KEY` | Indian-language speech-to-text and Alfred's spoken voice (English + Hindi) | Falls back to browser speech |
+| `SARVAM_STT_MODEL` / `SARVAM_TTS_MODEL` / `SARVAM_SPEAKER` | Sarvam model and voice | `saaras:v4` / `bulbul:v3` / `shubh` |
+| `OPENAI_MODEL` | Informational; the model ID is pinned in `lib/models.ts` | `gpt-6-luna` |
 
-Uploaded materials use GPT-6 Luna with source-quotation validation. Their feedback enters the shared notebook; it does not silently change board-syllabus mastery without the main assessment gate.
+Without Docker (Node 22.13+): `npm ci && npm run build && npm run serve`. Keys are read from the process environment.
 
-## Source provenance
+## What a student does
 
-Server-only source excerpts and hashes are in lib/server/cbse-source-pack.json:
-- [Official syllabus](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf)
-- [Standard sample paper](https://cbseacademic.nic.in/web_material/SQP/ClassX_2026_27/MathsStandard-SQP.pdf)
-- [Standard marking scheme](https://cbseacademic.nic.in/web_material/SQP/ClassX_2026_27/MathsStandard-MS.pdf)
+1. **Bring material.** Upload notes, a chapter PDF or a photo of a textbook page, or pick a built-in sample (Maths, Physics, Biology).
+2. **Say the topic.** *"I'll teach you why a resistor doesn't use up current."* Alfred finds the matching passages in the material and confirms the scope.
+3. **Explain out loud.** Turn the mic on once and talk hands-free. Say **"finished"** when done.
+4. **Alfred responds, grounded in the source:**
+   - **Correct:** "That matches your notes", plus 2–3 brush-up questions (one is always a changed example: "what would happen if…").
+   - **Wrong or incomplete:** Alfred never just says "wrong". It asks a question that exposes the gap, then guides **one step at a time** until the student gets there.
+   - **Unclear:** Alfred asks for clarification first, so a mishearing is never a mistake.
+5. **Stuck for 5 seconds?** Alfred asks *"Would you like a hint?"*. "Yes" gives a hint, "no" gets "take your time", and silence means it keeps listening.
+6. **Mistake Notebook.** Every gap is saved with the student's words, the right idea and the source quote. *"Alfred, revisit my mistakes"* asks a fresh question on the latest one; answering correctly without a hint clears it.
 
-The pinned extracts were retrieved on 21 November 2026. The refresh script requires a working trusted HTTPS connection and pypdf. A failed refresh leaves the checked-in pack intact. Text extraction can lose diagram/formula information; the generator must not rely on missing visual evidence. No NCERT textbook is repackaged.
+Spoken commands (English, Hinglish, Hindi): *finished / ho gaya*, *hint / hint do*, *repeat / phir se*, *revisit my mistakes / galtiyan dikhao*, *new topic / naya topic*, *pause*, *resume*.
 
-## Local development and validation
+## How it works
 
-Copy .env.example to .dev.vars and enter server API keys locally. Install dependencies, build once, apply each existing drizzle migration in order to the local D1 database, then run npm run dev. Sites applies the tracked migrations on deployment. Do not reapply CREATE TABLE migrations to an existing database.
+| Piece | Where |
+| --- | --- |
+| Study Studio (source → topic → conversation, voice loop, 5-second hint timer) | `components/studio/Studio.tsx` |
+| Tutor API: `scope` (multipart file + topic), `turn`, `hint`, `revisit` | `app/api/tutor/route.ts` |
+| Tutor rules and model calls | `lib/server/tutor.ts` |
+| Shared contract, schemas, quote grounding | `lib/tutor.ts` |
+| Mistake Notebook storage (per learner, D1/SQLite) | `lib/server/notebook.ts`, `app/api/notebook/route.ts` |
+| Voice: utterance capture, Sarvam STT/TTS, browser fallback, spoken commands | `lib/voice.ts`, `app/api/speech/route.ts`, `lib/browser-speech.ts`, `lib/voice-commands.ts` |
+| Materials (stored in the browser's IndexedDB) and samples | `lib/materials-store.ts`, `public/samples/` |
 
-Run npm test and npx tsc --noEmit. scripts/test-live-model.ts uses local keys for billed generation/solution-review sampling; it writes synthetic results to ignored outputs/. It is run with a TypeScript runner. The numerical examples under tests/fixtures are regression data only; production generation never imports them.
+**Grounding rules.** For text and Markdown sources, every passage Alfred scopes must be copied verbatim from the file, and every quote it cites in a judgement must appear in those passages. Anything else is dropped before the student sees it. PDFs and images are read by the model directly, so their quotes can't be checked character by character. Alfred judges only against the student's material; it does not verify the material itself.
 
-The active learning APIs use optimistic version checks and idempotent confirmations. Provider failures preserve saved work. Guest work follows an HttpOnly cookie; signing in enables account-scoped access. Guest records are not automatically merged on sign-in.
+**Privacy.** Uploaded files stay in the browser and are sent to the model only for the topic step. Later turns send just the matching passages. Raw audio is never stored. Guests are identified by an HttpOnly cookie; signed-in users by their account. Keys stay on the server.
 
-The Classroom dashboard is available to the owner of a class that learners explicitly join. It reports aggregated concept gaps, not transcripts or uploads.
+## Tests
 
-## Voice
+```bash
+npm test          # tutor rules, grounding, notebook isolation, voice commands, speech segmenting, request security
+npx tsc --noEmit
+# With the app running and keys set: a ~75 s continuous spoken explanation (Sarvam voice + fan noise)
+# goes through the same segmenting and transcription path as the Studio.
+node --import ./tests/register-typescript.mjs scripts/test-long-speech.ts
+```
 
-Hold Ctrl+Shift+Z to speak, or double-tap for hands-free capture; double-tap again, Done, or Escape finishes. The shortcut requires the browser tab to be focused. The microphone button also works on touch devices. Recording produces an editable transcript and does not automatically confirm an assessment. Raw recordings are not stored in D1.
+Long explanations are safe: the recorder cuts speech at natural pauses (measured against the room's own noise level), never sends a piece longer than 20 s (Sarvam's limit is 30 s), and keeps any piece that fails to upload for automatic retry.
 
-Voice interaction was adapted from [SceneSense](https://github.com/anki0476/SceneSense). Physical microphone permissions and browser-delivered shortcuts still need testing on the learner's device.
+## Credits
 
+Voice interaction is adapted from [SceneSense](https://github.com/anki0476/SceneSense). The landing page's retro computer is adapted from the author's [creativejuices](https://github.com/anki0476/creativejuices) portfolio. Product vision and roadmap: [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md).

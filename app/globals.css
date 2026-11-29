@@ -1232,7 +1232,7 @@ textarea:focus {
 .workspace-header nav{justify-self:center;max-width:100%;overflow-x:auto}
 .workspace-header a.nav-item{display:flex;align-items:center;gap:8px;text-decoration:none;flex-shrink:0}
 .workspace-header .workspace-settings-icon{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}
-.shared-settings-panel{position:fixed;inset:15% 0 auto;z-index:200;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:28px;max-width:600px;width:90%;max-height:75vh;overflow:auto;box-shadow:0 20px 100px #16182766}
+.shared-settings-panel{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);margin:0;z-index:200;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:28px;max-width:600px;width:90%;max-height:75vh;overflow:auto;box-shadow:0 0 0 100vmax #12152340,0 20px 100px #16182766}
 .shared-settings-panel>button{float:right}
 @media(max-width:1200px){.workspace-header{grid-template-columns:1fr auto}.workspace-header nav{grid-column:1/-1;grid-row:2;width:100%;justify-content:flex-start}.workspace-settings-icon{grid-column:2;grid-row:1}}
 html{scroll-behavior:smooth} :where(.side-panel,.material-view,.reader-viewport){scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html,html:has(.alfred-experience),.side-panel,.material-view,.reader-viewport{scroll-behavior:auto!important}}
@@ -1254,3 +1254,6 @@ html{scroll-behavior:smooth} :where(.side-panel,.material-view,.reader-viewport)
 .studio-followup-actions :focus-visible{outline:3px solid #4655c4;outline-offset:3px}
 
 .alfred-loading{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:180;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:12px 20px;background:#242838;color:#f3f5ff;border:1px solid #7183b344;border-radius:999px;box-shadow:0 8px 32px #141c3526;pointer-events:none;font-size:15px;line-height:1.4}.alfred-loading .notch-orb{flex-shrink:0}@media(max-width:560px){.alfred-loading{bottom:20px;width:max-content;font-size:14px;padding:10px 16px}}
+
+/* Phones: leave room so the floating music disc never covers the end of a page. */
+@media (max-width: 640px) { .app-shell .main { padding-bottom: 96px; } }
