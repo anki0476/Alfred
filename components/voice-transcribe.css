@@ -1,0 +1,4 @@
+/* Alfred's base button reset (globals.css) is unlayered and would beat Tailwind's utilities: roll it back here. */
+.voice-note button{border:revert-layer;background:revert-layer;display:revert-layer;align-items:revert-layer;justify-content:revert-layer;gap:revert-layer;transition:revert-layer;padding:revert-layer}
+.mistake-voice-note{margin:20px 0 4px}
+.mistake-voice-note h3{margin:0 0 10px}

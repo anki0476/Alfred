@@ -77,7 +77,7 @@ export default function LandingPage() {
         ["What is the Mistake Notebook?", "Every gap Alfred finds is saved with your own words, the right idea and the passage from your notes. Say “revisit my mistakes” and Alfred tests you on one with a fresh question. Answer it correctly without a hint and it’s marked as understood."],
         ["What if Alfred mishears me?", "If a word or number is unclear, Alfred asks you to clarify before judging anything. A mishearing is never recorded as a mistake, and you can always edit what it heard."],
         ["Can Alfred make mistakes?", "Yes. Alfred uses AI, so it can be wrong. That’s why it judges you only against what your own material says, and shows the exact passage behind every judgement so you can check it."],
-        ["Where do my files go?", "Your files stay in your browser. When you name a topic, only the few relevant passages are sent to the AI, never the whole file. Your voice recordings are turned into text and then discarded."],
+        ["Where do my files go?", "Your files stay in your browser. When you name a topic, only the few relevant passages are sent to the AI, never the whole file. Your voice is turned into text for Alfred. If an explanation had a mistake, its recording is kept only in your browser, next to that mistake in your notebook; delete the mistake and the recording goes too."],
       ].map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true"/></summary><p>{answer}</p></details>)}
       <a className="alfred-faq-start" href="/studio">Ready to think it through? <span>Start learning</span></a>
     </div>

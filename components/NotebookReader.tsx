@@ -1,6 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { isOpen, type NotebookEntry } from "../lib/notebook";
+// Voice note of the explanation that had the mistake (audio player loads as its own chunk).
+const MistakeVoiceNote = lazy(() => import("./MistakeVoiceNote"));
 
 type Actions = { onRevisit?: (e: NotebookEntry) => void; onResolve?: (e: NotebookEntry) => void; onReopen?: (e: NotebookEntry) => void; onDelete?: (e: NotebookEntry) => void; busy?: boolean };
 
@@ -45,6 +47,7 @@ export function NotebookReader({ entries, initialPage, onClose, ...actions }: Ac
           <EntryActions entry={item} {...actions} />
         </section>
       </div>
+      <Suspense fallback={null}><MistakeVoiceNote id={item.id} /></Suspense>
     </article>)}
   </section>;
 
@@ -66,7 +69,7 @@ export function NotebookReader({ entries, initialPage, onClose, ...actions }: Ac
           <h1>{entry.title}</h1>
           <p className="reader-date">{new Date(entry.at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
           {reflection ? <><h2>What to revisit</h2><p>{entry.feedback}</p><p>{entry.status}</p><EntryActions entry={entry} {...actions} />{entry.sources.map((s, i) => <aside key={i}><h3>{s.title}</h3><p>{s.text}</p></aside>)}</>
-            : <><h2>In my own words</h2><blockquote>{entry.explanation}</blockquote><p className="reader-footnote">Turn the page for the right idea from your source.</p></>}
+            : <><h2>In my own words</h2><blockquote>{entry.explanation}</blockquote><Suspense fallback={null}><MistakeVoiceNote id={entry.id} /></Suspense><p className="reader-footnote">Turn the page for the right idea from your source.</p></>}
         </div> : <div className="reader-page-content"><span className="eyebrow">A FRESH PAGE</span>{empty}</div>}
         <footer className="reader-folio">alfred. <span>{page + 1}</span></footer>
       </article>

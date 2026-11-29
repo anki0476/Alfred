@@ -23,6 +23,7 @@ import type { Exchange, Language, Passage, Stage, TurnResult, Verdict } from "..
 import { levels, type Level } from "../../lib/levels";
 import { audioUrl, keepSpeech, storedSpeech } from "../../lib/tts-cache";
 import { notifyNotebookChanged } from "../../lib/study-todo";
+import { saveVoiceNote } from "../../lib/voice-notes";
 import "./studio.css";
 
 type Phase = "source" | "topic" | "explain" | "done";
@@ -125,6 +126,9 @@ export default function Studio() {
   const inFlight = useRef(false);        // one scope/turn request at a time
   const restored = useRef(false);        // saving starts only after the saved session was restored
   const audioStuckRef = useRef(false);
+  const turnClips = useRef<Blob[]>([]);        // the recorded pieces whose words are in the current explanation
+  const heardClip = useRef<Blob | null>(null);  // the piece being handled right now
+  const keepClip = () => { if (heardClip.current) turnClips.current.push(heardClip.current); };
   const revisitHelped = useRef(false);   // a guided revisit doesn't clear the mistake
   const levelShown = useRef(0);
   const audioCache = useRef(new Map<string, string>()); // short phrases → Sarvam audio, so fillers play instantly
@@ -298,7 +302,7 @@ export default function Studio() {
           return;
         }
         queue.current.shift();
-        if (transcript.trim()) handler.current(transcript.trim());
+        if (transcript.trim()) { heardClip.current = blob; try { handler.current(transcript.trim()); } finally { heardClip.current = null; } }
       }
     } finally { draining.current = false; }
   }
@@ -449,7 +453,7 @@ export default function Studio() {
       const v = await r.json() as { status: string; topic: string; summary: string; passages: Passage[]; error?: string };
       if (!r.ok) throw new Error(v.error || "Alfred could not read your material.");
       if (v.status !== "ready") { alfred(v.summary, { kind: "info" }); setPhase("topic"); release(); await filler; void say(v.summary); return; }
-      setSaved(0); setTopic(v.topic || wanted); setPassages(v.passages); setStage("explain"); setQuestion(""); setBrushQueue([]); setRevisitId(null); setDraft(""); setAssisted(false);
+      setSaved(0); turnClips.current = []; setTopic(v.topic || wanted); setPassages(v.passages); setStage("explain"); setQuestion(""); setBrushQueue([]); setRevisitId(null); setDraft(""); setAssisted(false);
       setPhase("explain");
       const line = join(v.summary, p.startExplaining);
       alfred(line, { evidence: v.passages });
@@ -474,6 +478,7 @@ export default function Studio() {
     }
     const explanation = (textOverride ?? draftRef.current).trim();
     if (explanation.split(/\s+/).length < 3) { inFlight.current = false; void say(p.tooShort); setError(p.tooShort); return; }
+    const clips = turnClips.current; turnClips.current = [];
     const filler = think("turn"); setError(""); setHintOffer(false); offerPending.current = false;
     const release = lock();
     const history = messages.filter((m) => m.kind !== "info").slice(-10).map(({ role, text }) => ({ role, text: text.length > 1500 ? text.slice(0, 1500) + "…" : text }));
@@ -485,6 +490,8 @@ export default function Studio() {
       });
       setAssisted(false);
       if (result.savedMistake) setSaved((n) => n + 1);
+      // The explanation that had the mistake, as the student said it, goes into the notebook with its transcript.
+      if (result.savedMistake && clips.length) void saveVoiceNote(result.savedMistake, clips, explanation);
       if (result.savedMistake || result.resolved) notifyNotebookChanged();   // the to-do list and notebook update too
       const parts = [result.reply];
       if (result.verdict === "correct") {
@@ -517,7 +524,7 @@ export default function Studio() {
       await say(parts);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Alfred could not check that.");
-      setDraft(explanation); setMessages((m) => m.slice(0, -1));
+      setDraft(explanation); setMessages((m) => m.slice(0, -1)); turnClips.current = [...clips, ...turnClips.current];
     } finally { release(); }
   }
   async function requestHint() {
@@ -549,7 +556,7 @@ export default function Studio() {
       const entryPassages = entry.sources.filter((s) => s.text.length >= 8).slice(0, 5).map((s) => ({ location: s.title.slice(0, 160), quote: s.text.slice(0, 900) }));
       const entryTopic = entry.topic || entry.title.slice(0, 300);
       const { question: q } = await postJSON<{ question: string }>({ operation: "revisit", topic: entryTopic, level: entry.level || level, language, material: entry.material || "", passages: entryPassages, claim: entry.claim || entry.explanation.slice(0, 600), correction: entry.feedback.slice(0, 900) });
-      revisitHelped.current = false; setSaved(0);
+      revisitHelped.current = false; setSaved(0); turnClips.current = [];
       setTopic(entryTopic); setPassages(entryPassages); setStage("revisit"); setQuestion(q); setRevisitId(entry.id); setBrushQueue([]); setDraft(""); setAssisted(false);
       setMessages([{ role: "alfred", text: q, evidence: [] }]); setPhase("explain");
       release();
@@ -559,6 +566,7 @@ export default function Studio() {
     finally { release(); }
   }
   function newTopic() {
+    turnClips.current = [];
     setPhase(material ? "topic" : "source"); setMessages([]); setTopic(""); setTopicInput(""); setPassages([]); setDraft(""); setStage("explain"); setQuestion(""); setBrushQueue([]); setRevisitId(null);
     if (material) void say(p.askTopic);
   }
@@ -584,8 +592,9 @@ export default function Studio() {
     if (busy) return;
     if (phase === "topic" || phase === "done") { if (rest || !command) void scope(rest || text); return; }
     if (phase !== "explain") return;
-    if (command === "finish") { const full = join(draftRef.current, rest); setDraft(full); draftRef.current = full; void submitTurn(full); return; }
+    if (command === "finish") { if (rest) keepClip(); const full = join(draftRef.current, rest); setDraft(full); draftRef.current = full; void submitTurn(full); return; }
     const words = command ? text : rest;
+    keepClip();
     const next = join(draftRef.current, words); setDraft(next); draftRef.current = next;
   };
 
@@ -660,7 +669,7 @@ export default function Studio() {
           {phase === "explain" && <section className={`composer-card ${listening ? "voice-listening" : ""}`}>
             <div className="composer-heading"><span className="small-label">{stage === "brush_up" ? `BRUSH-UP · ${brushQueue.length} LEFT` : stage === "guide" ? "STEP BY STEP" : stage === "revisit" ? "REVISIT" : "YOUR EXPLANATION"}</span><span className={`live-state ${listening ? "is-recording" : ""}`}>{listening && <span className="record-dot" />}{statusLabel}</span></div>
             {question && <p className="studio-current-question">{question}</p>}
-            <textarea aria-label="Your explanation" placeholder={listening ? "Start talking — your words appear here…" : "Explain it in your own words…"} value={draft} maxLength={4000} disabled={!canExplain} onChange={(e) => { setDraft(e.target.value); heard(); }} />
+            <textarea aria-label="Your explanation" placeholder={listening ? "Start talking — your words appear here…" : "Explain it in your own words…"} value={draft} maxLength={4000} disabled={!canExplain} onChange={(e) => { setDraft(e.target.value); heard(); if (!e.target.value.trim()) turnClips.current = []; }} />
             {interim && <p className="studio-interim" aria-live="off">{interim}…</p>}
             {audioStuck && <div className="audio-retry"><span>Part of your explanation is waiting to be transcribed. It's kept here until it goes through.</span><button className="text-button" onClick={() => { setError(""); void drain(); }}>Retry</button></div>}
             <div className="composer-actions">

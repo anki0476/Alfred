@@ -33,7 +33,7 @@ const memory = [
 const privacy = [
   ["Your files stay with you", "Uploaded files are stored in this browser, not on our servers. Clearing your browser data removes them."],
   ["Only what's needed is sent", "When you name a topic, only the few relevant passages are sent to the AI, never your whole file. Scanned pages and photos are sent once, so they can be turned into text."],
-  ["Your voice isn't stored", "Your recording is transcribed and then discarded. Only the text of your explanation is used."],
+  ["Your voice stays with you", "Your recording is transcribed for Alfred. If an explanation had a mistake, its recording is kept only in your browser, next to that mistake in your notebook, so you can hear what you said. Delete the mistake and the recording goes too."],
   ["Your notebook is private", "Your Mistake Notebook is tied to your account, or to a private cookie in this browser, so no one else can see it."],
   ["Safer by design", "Request sizes and rates are limited, uploaded content is treated as untrusted text and never run as code, and API keys stay on the server."],
 ];

@@ -7,6 +7,7 @@ const BooksShowcase = lazy(() => showcaseChunk().then((m) => ({ default: m.Books
 import { NotebookReader } from "./NotebookReader";
 import { isOpen, type NotebookEntry } from "../lib/notebook";
 import { NOTEBOOK_CHANGED, notifyNotebookChanged } from "../lib/study-todo";
+import { deleteVoiceNote } from "../lib/voice-notes";
 const StudyTodo = lazy(() => import("./StudyTodo"));
 import "./notebook.css";
 
@@ -24,7 +25,7 @@ export default function Notebook() {
     if (busy) return;
     if (operation === "delete" && !window.confirm("Delete this notebook entry? This can't be undone.")) return;
     setBusy(true);
-    try { const r = await fetch("/api/notebook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation, id: entry.id }) }); const v = await r.json() as { entries: NotebookEntry[]; error?: string }; if (!r.ok) throw Error(v.error || "Please retry."); setEntries(v.entries); notifyNotebookChanged("notebook"); }
+    try { const r = await fetch("/api/notebook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation, id: entry.id }) }); const v = await r.json() as { entries: NotebookEntry[]; error?: string }; if (!r.ok) throw Error(v.error || "Please retry."); setEntries(v.entries); if (operation === "delete") void deleteVoiceNote(entry.id); notifyNotebookChanged("notebook"); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
