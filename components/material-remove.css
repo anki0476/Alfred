@@ -1,0 +1,12 @@
+.material-card-top{display:flex;align-items:center;gap:16px}
+.material-card-top .material-file{flex:1;min-width:0}
+.material-remove{flex:none;padding:16px 24px 16px 0}
+.timed-undo-action .timed-undo-button{background:var(--accent,#4b53ef);color:#fff;border:1px solid transparent;min-height:44px;box-shadow:none;line-height:1.2}
+.timed-undo-action .timed-undo-button.is-pending{background:#ececff;color:#4147c9;border-color:#c7c9f7}
+.timed-undo-action .timed-undo-badge{background:#4b53ef;color:#fff}
+.timed-undo-action .timed-undo-button:focus-visible{outline:3px solid #979bff;outline-offset:3px}
+.timed-undo-action .timed-undo-button:disabled{cursor:wait;opacity:.7}
+html[data-theme=dark] .timed-undo-action .timed-undo-button{background:#656cf0;color:white}
+html[data-theme=dark] .timed-undo-action .timed-undo-button.is-pending{background:#282d4d;color:#d7daff;border-color:#575c92}
+.material-view .timed-undo-action div{gap:0}
+@media(max-width:600px){.material-card-top{flex-wrap:wrap;gap:0}.material-card-top .material-file{flex-basis:100%}.material-remove{padding:0 24px 20px}}
