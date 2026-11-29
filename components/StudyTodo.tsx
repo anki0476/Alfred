@@ -11,7 +11,7 @@ import "./study-todo.css";
 
 const SHOW_MISTAKES = 8;
 
-export default function StudyTodo({ page }: { page: "studio" | "notebook" }) {
+export default function StudyTodo({ page, open, onOpenChange }: { page: "studio" | "notebook" | "header"; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const [entries, setEntries] = useState<NotebookEntry[] | null>(null);
   const [own, setOwn] = useState<OwnTask[]>([]);
   const [adding, setAdding] = useState(false);
@@ -56,7 +56,7 @@ export default function StudyTodo({ page }: { page: "studio" | "notebook" }) {
   const chips: TaskChip[] = [
     ...(summary.openMistakes ? [{ label: "Revisit a mistake", icon: <Repeat size={14} />, href: "/studio?revisit=next" }] : []),
     { label: "Add task", icon: <Plus size={15} />, onClick: () => setAdding((a) => !a) },
-    ...(page === "studio" ? [{ label: "Notebook", icon: <NotebookPen size={14} />, href: "/notebook" }] : []),
+    ...(page !== "notebook" ? [{ label: "Notebook", icon: <NotebookPen size={14} />, href: "/notebook" }] : []),
   ];
 
   return (
@@ -66,6 +66,8 @@ export default function StudyTodo({ page }: { page: "studio" | "notebook" }) {
         adding={adding}
         busyId={busyId}
         onAddingChange={setAdding}
+        open={open}
+        onOpenChange={onOpenChange}
         onToggle={(t) => void toggle(t)}
         onRemove={(t) => saveOwnTasks(own.filter((x) => x.id !== t.id))}
         onAdd={(title) => saveOwnTasks([...own, { id: crypto.randomUUID(), title, done: false, at: Date.now() }])}

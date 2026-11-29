@@ -8,7 +8,6 @@ import { NotebookReader } from "./NotebookReader";
 import { isOpen, type NotebookEntry } from "../lib/notebook";
 import { NOTEBOOK_CHANGED, notifyNotebookChanged } from "../lib/study-todo";
 import { deleteVoiceNote } from "../lib/voice-notes";
-const StudyTodo = lazy(() => import("./StudyTodo"));
 import "./notebook.css";
 
 export default function Notebook() {
@@ -33,7 +32,6 @@ export default function Notebook() {
   const books = [{ id: "mistake-notebook", title: "Mistake Notebook", author: "Your learning, revisited", year: "Alfred", stars: 0, desc: "Every gap Alfred spotted, with your words and the right idea from your source.", chapters: (entries || []).map((e) => e.title), images: { front: "/images/mistake-notebook-cover.png" }, spineBg: "#b97558", spineInk: "#f5f2e8", backBg: "#e8e7da" }];
   return <div className="app-shell"><WorkspaceHeader active="/notebook" /><main className="main notebook-page"><section className="notebook-page-content">
     {error && <p role="alert">{error} <button onClick={() => void refresh()}>Refresh</button></p>}
-    {entries && page === null && <Suspense fallback={null}><StudyTodo page="notebook" /></Suspense>}
     {!entries ? <p role="status">Opening your notebook…</p>
       : page !== null ? <NotebookReader entries={entries} initialPage={page} onClose={() => setPage(null)} busy={busy}
         onRevisit={(e) => { window.location.href = `/studio?revisit=${encodeURIComponent(e.id)}`; }}

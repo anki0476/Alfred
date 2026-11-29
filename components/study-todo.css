@@ -5,4 +5,11 @@
 .task-widget button{border:revert-layer;background:revert-layer;display:revert-layer;align-items:revert-layer;justify-content:revert-layer;gap:revert-layer;transition:revert-layer;padding:revert-layer}
 .task-widget input::placeholder{color:#a3a3a3}
 .study-todo-error{margin:8px 4px 0;font-size:13px;color:#b42318}
-.notebook-page .study-todo{display:flex;justify-content:center;margin:18px 0 8px}
+/* Header: icon left of the Pomodoro timer; hover peeks at the island, click opens the full list. */
+.header-todo{position:relative;display:inline-flex}
+.header-todo-pop{position:absolute;top:calc(100% + 10px);right:0;z-index:310;width:min(440px,calc(100vw - 32px))}
+.header-todo-pop::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
+.header-todo-pop .study-todo{margin:0}
+.header-todo-pop:not(.is-open){animation:todo-peek .16s ease-out}
+@keyframes todo-peek{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+

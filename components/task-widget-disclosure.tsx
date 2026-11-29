@@ -46,6 +46,8 @@ interface Props {
   onRemove?: (task: Subtask) => void;
   onAdd?: (title: string) => void;
   onAddingChange?: (adding: boolean) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const priorityTone: Record<string, [string, string, string]> = {
@@ -68,8 +70,10 @@ function ProgressFill({ progress }: { progress: number }) {
   );
 }
 
-export const TaskWidget: React.FC<Props> = ({ data, id = "task-widget", defaultOpen = false, busyId, adding = false, onToggle, onRemove, onAdd, onAddingChange }) => {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
+export const TaskWidget: React.FC<Props> = ({ data, id = "task-widget", defaultOpen = false, busyId, adding = false, onToggle, onRemove, onAdd, onAddingChange, open, onOpenChange }) => {
+  const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  const isOpen = open ?? ownOpen;
+  const setIsOpen = (next: boolean) => { setOwnOpen(next); onOpenChange?.(next); };
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const Transition = { ease: [0.25, 0.1, 0.25, 1], duration: 0.3 } as const;
