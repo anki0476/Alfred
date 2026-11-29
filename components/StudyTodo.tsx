@@ -10,9 +10,11 @@ import { NOTEBOOK_CHANGED, TODO_CHANGED, TODO_KEY, mistakeTasks, notifyNotebookC
 import "./study-todo.css";
 
 const SHOW_MISTAKES = 8;
+let lastEntries: NotebookEntry[] | null = null;   // shown instantly on the next open, then refreshed
 
 export default function StudyTodo({ page, open, onOpenChange }: { page: "studio" | "notebook" | "header"; open?: boolean; onOpenChange?: (open: boolean) => void }) {
-  const [entries, setEntries] = useState<NotebookEntry[] | null>(null);
+  const [entries, setEntriesState] = useState<NotebookEntry[] | null>(lastEntries);
+  const setEntries = (list: NotebookEntry[]) => { lastEntries = list; setEntriesState(list); };
   const [own, setOwn] = useState<OwnTask[]>([]);
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);

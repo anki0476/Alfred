@@ -6,6 +6,7 @@ import { MeetAlfred } from "./MeetAlfred";
 import { PopLink } from "../ui/pop-button";
 import { AnnotatedText } from "../ui/annotated-text";
 import { SmoothScroll } from "../SmoothScroll";
+import { HowItWorksDemo } from "./HowItWorksDemo";
 import "./landing.css";
 
 // The 3D computer (three.js) loads as its own chunk, so the page is interactive before the scene is built.
@@ -24,7 +25,7 @@ export default function LandingPage() {
     <a className="alfred-skip" href="#start-learning">Skip to start learning</a>
     <header className="alfred-header">
       <div className="alfred-identity">
-        <a href="#home" className="alfred-wordmark" aria-label="Alfred home">alfred<span>.</span></a>
+        <a href="#home" className="alfred-wordmark" aria-label="Alfred home" translate="no">alfred<span>.</span></a>
         <p className="alfred-eyebrow">A little curiosity. A deeper understanding.</p>
         <h1>Teach it.<br/><AnnotatedText key={intro} variant="doubleUnderline" delay={0.25} duration={0.8} color="text-[#a3b0e3]" className="alfred-title-annotation">Understand it<span>.</span></AnnotatedText></h1>
 
@@ -58,11 +59,7 @@ export default function LandingPage() {
 
 
   </main>
-  <section className="alfred-how" id="how-it-works" aria-labelledby="alfred-how-title"><div><span className="alfred-eyebrow">Learning by explaining</span><h2 id="alfred-how-title">Your thinking.<br/>A little clearer<span>.</span></h2><p>Explain, reflect, and try again.</p><a className="alfred-faq-start" href="/studio"><span>Start learning</span></a></div><div className="alfred-steps">
-        <section><span aria-hidden="true">✳</span><div><h3>Bring your material</h3><p>Upload your notes, a chapter PDF or a photo of a textbook page, in any subject, then tell Alfred the topic you’ll teach.</p></div></section>
-        <section><span aria-hidden="true">⌘</span><div><h3>Teach it out loud</h3><p>Explain it hands-free in English, Hindi or Hinglish. Get it right and Alfred confirms it against your source; get it wrong and it challenges your reasoning instead of just correcting you.</p></div></section>
-        <section><span aria-hidden="true">✧</span><div><h3>Close the gaps</h3><p>Alfred walks you step by step to the right idea, brushes you up with fresh questions and saves every gap to your Mistake Notebook to revisit later.</p></div></section>
-      </div></section>
+  <section className="alfred-how" id="how-it-works" aria-labelledby="alfred-how-title"><div><span className="alfred-eyebrow">Learning by explaining</span><h2 id="alfred-how-title">Your thinking.<br/>A little clearer<span>.</span></h2><p>Explain, reflect, and try again.</p><a className="alfred-faq-start" href="/studio"><span>Start learning</span></a></div><HowItWorksDemo /></section>
   <section className="alfred-faq" id="faq" aria-labelledby="alfred-faq-title">
     <div className="alfred-faq-intro"><span className="alfred-eyebrow">A few things you might be wondering</span><h2 id="alfred-faq-title">Curiosity goes<br/>both ways<span>.</span></h2><p>Good questions are a great place to start.</p><div className="alfred-faq-mark" aria-hidden="true">?</div></div>
     <div className="alfred-faq-list">

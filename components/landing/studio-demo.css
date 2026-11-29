@@ -1,0 +1,61 @@
+/* Live "How it works" preview: a small mock of the Study Studio, driven by scripted cursors. */
+.studio-demo-wrap{display:flex;flex-direction:column;gap:22px}
+.studio-demo{margin:0}
+.sd-window{border:1px solid #d9dccf;border-radius:16px;background:#fff;box-shadow:0 22px 50px -26px #20211e55;overflow:hidden;font:14px/1.5 Arial,Helvetica,sans-serif;color:#20211e;min-height:340px}
+.sd-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid #ecede6;background:#f6f6f2}
+.sd-bar i{width:9px;height:9px;border-radius:50%;background:#d9dccf}
+.sd-bar span{margin-left:8px;font-size:12px;color:#73766d;letter-spacing:.02em}
+.sd-body{padding:16px 16px 44px;display:flex;flex-direction:column;gap:12px}
+.sd-row{display:flex;flex-direction:column;gap:6px}
+.sd-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a8d83}
+.sd-row.is-done .sd-label{color:#475cda}
+.sd-file{align-self:flex-start;display:inline-flex;gap:6px;padding:8px 12px;border:1px solid #d9dccf;border-radius:10px;background:#fafaf8;color:#20211e;font:inherit;cursor:default;transition:background .2s,border-color .2s,transform .12s}
+.sd-file.is-chosen{border-color:#475cda;background:#eef0ff;color:#2f3a7a;font-weight:600}
+.sd-topic{display:flex;gap:8px}
+.sd-topic input{flex:1;min-width:0;padding:8px 10px;border:1px solid #d9dccf;border-radius:10px;font:inherit;color:#20211e;background:#fff}
+.sd-topic button,.sd-composer button{padding:8px 14px;border-radius:10px;background:#475cda;color:#fff;font:inherit;font-weight:600;border:0;transition:transform .12s,filter .2s}
+.sd-topic button.is-waiting{opacity:.45}
+.sd-window{cursor:default}.sd-window input,.sd-window textarea{cursor:default;outline:none}
+.sd-passage{margin:0;padding:10px 12px;border-left:3px solid #a8b3de;background:#f4f6fc;border-radius:0 10px 10px 0;color:#3d4150;font-size:13px;animation:sd-in .35s ease-out}
+.sd-composer{display:flex;gap:8px;align-items:flex-end;animation:sd-in .35s ease-out}
+.sd-composer textarea{flex:1;min-width:0;resize:none;padding:8px 10px;border:1px solid #d9dccf;border-radius:10px;font:inherit;color:#20211e;background:#fff}
+.sd-student{margin:0;align-self:flex-end;max-width:88%;padding:8px 12px;border-radius:12px;background:#eef0ff;color:#2f3a7a;animation:sd-in .3s ease-out}
+.sd-alfred{padding:10px 12px;border:1px solid #ecede6;border-radius:12px;background:#fff;animation:sd-in .35s ease-out}
+.sd-alfred p{margin:6px 0 0}
+.sd-verdict{display:inline-block;padding:2px 8px;border-radius:999px;background:#fff3e0;color:#b4650a;font-size:11px;font-weight:700}
+.sd-saved{display:inline-block;margin-top:8px;padding:3px 9px;border-radius:999px;background:#e8f5ec;color:#2f7a4c;font-size:12px;font-weight:600;animation:sd-in .3s ease-out}
+/* Scripted cursor states */
+.studio-demo [data-cursor-hover]{filter:brightness(1.04)}
+.studio-demo .sd-file[data-cursor-hover]{border-color:#475cda}
+.studio-demo [data-cursor-press]{transform:scale(.96)}
+@keyframes sd-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sd-passage,.sd-composer,.sd-student,.sd-alfred,.sd-saved{animation:none}}
+/* Captions: the step the demo is on is highlighted */
+.studio-demo-steps{list-style:none;margin:0;padding:0}
+.studio-demo-steps li{display:flex;gap:18px;padding:16px 0;border-top:1px solid #ced2c5;opacity:.55;transition:opacity .3s}
+.studio-demo-steps li[data-active]{opacity:1}
+.studio-demo-steps li>span{color:#475cda;font-size:22px;min-width:25px}
+.studio-demo-steps h3{font-size:17px;font-weight:500;margin:0 0 4px}
+.studio-demo-steps p{font-size:15px;line-height:1.55;color:#686e62;margin:0}
+
+/* Steps run in one row under the heading and the demo, using the full width of the section. */
+.alfred-how{row-gap:56px}
+.alfred-how .how-demo-root,.alfred-how .studio-demo-wrap{display:contents}
+.alfred-how .studio-demo-steps,.alfred-how .how-demo-root>.alfred-steps:not(.studio-demo-wrap){grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.alfred-how .studio-demo-steps li,.alfred-how .how-demo-root>.alfred-steps:not(.studio-demo-wrap) section{flex-direction:column;gap:10px;padding:22px 0 0}
+@media(max-width:900px){.alfred-how .studio-demo-steps,.alfred-how .how-demo-root>.alfred-steps:not(.studio-demo-wrap){grid-template-columns:1fr;gap:0}.alfred-how .studio-demo-steps li,.alfred-how .how-demo-root>.alfred-steps:not(.studio-demo-wrap) section{flex-direction:row;padding:16px 0}}
+
+/* Pause control for the looping demo */
+.studio-demo{position:relative}
+.sd-pause{position:absolute;top:6px;right:10px;z-index:30;padding:4px 10px;border:1px solid #d9dccf;border-radius:999px;background:#fff;color:#4c5046;font:600 12px/1.4 Arial,Helvetica,sans-serif;cursor:pointer;transition:background-color .15s,border-color .15s}
+.sd-pause:hover{background:#f1f2ec;border-color:#c3c6b8}
+.sd-pause:focus-visible{outline:3px solid #9ba5e0;outline-offset:2px}
+
+/* Fixed layout: parts fade in instead of being inserted, so the page below never jumps. */
+.sd-passage,.sd-composer,.sd-student,.sd-alfred,.sd-saved{animation:none;visibility:hidden;opacity:0;transform:translateY(4px);transition:opacity .35s ease-out,transform .35s ease-out,visibility 0s .35s}
+.sd-passage[data-show],.sd-composer[data-show],.sd-student[data-show],.sd-alfred[data-show],.sd-saved[data-show]{visibility:visible;opacity:1;transform:none;transition:opacity .35s ease-out,transform .35s ease-out,visibility 0s}
+.sd-turn{display:grid;align-items:start}
+.sd-turn>*{grid-area:1/1}
+.sd-turn .sd-student{justify-self:end;align-self:start}
+@media (prefers-reduced-motion:reduce){.sd-passage,.sd-composer,.sd-student,.sd-alfred,.sd-saved{transition:none;transform:none}}
+.sd-composer textarea{min-height:0;height:64px}

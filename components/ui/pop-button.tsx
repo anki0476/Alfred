@@ -2,7 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 const popStyles=cn("group relative inline-flex items-center justify-center font-semibold uppercase text-[#382b22] dark:text-[#382b22]",
         "px-8 py-5 rounded-xl bg-[#fff0f0] border-2 border-[#b18597]",
-        "transition-all duration-150 ease-[cubic-bezier(0,0,0.58,1)]",
+        "transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0,0,0.58,1)]",
         "shadow-[0_12px_0_-2px_#f9c4d2,0_12px_0_0_#b18597,0_22px_0_0_#ffe3e2]",
         "dark:shadow-[0_12px_0_-2px_#f9c4d2,0_12px_0_0_#b18597,0_22px_15px_-5px_rgba(0,0,0,0.3)]",
         "hover:bg-[#ffe9e9] hover:translate-y-1 hover:shadow-[0_8px_0_-2px_#f9c4d2,0_8px_0_0_#b18597,0_16px_0_0_#ffe3e2]",

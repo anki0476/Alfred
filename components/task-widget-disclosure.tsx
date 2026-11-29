@@ -77,6 +77,7 @@ export const TaskWidget: React.FC<Props> = ({ data, id = "task-widget", defaultO
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const Transition = { ease: [0.25, 0.1, 0.25, 1], duration: 0.3 } as const;
+  React.useEffect(() => { if (adding && window.matchMedia("(pointer: fine)").matches) inputRef.current?.focus(); }, [adding]);
   const submit = () => { const t = draft.trim(); if (!t) return; onAdd?.(t.slice(0, 120)); setDraft(""); inputRef.current?.focus(); };
 
   return (
@@ -189,8 +190,8 @@ export const TaskWidget: React.FC<Props> = ({ data, id = "task-widget", defaultO
                   <motion.form initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="relative flex items-center gap-2 pl-8" onSubmit={(e) => { e.preventDefault(); submit(); }}>
                     <div className="absolute top-[-10px] left-0 h-[30px] w-4 rounded-bl-xl border-b-[1.7px] border-l-[1.7px] border-neutral-300 sm:w-5 dark:border-neutral-700" />
                     <span className="h-5 w-5 shrink-0 rounded-full border-[1.7px] border-dashed border-neutral-300 dark:border-neutral-600" />
-                    <input ref={inputRef} autoFocus value={draft} maxLength={120} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") onAddingChange?.(false); }}
-                      placeholder="e.g. Re-read chapter 4 notes" aria-label="New task"
+                    <input ref={inputRef} name="task" autoComplete="off" value={draft} maxLength={120} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") onAddingChange?.(false); }}
+                      placeholder="e.g. Re-read chapter 4 notes…" aria-label="New task"
                       className="min-w-0 flex-1 rounded-md border-[1.5px] border-neutral-200 bg-transparent px-2 py-1 text-sm text-neutral-700 outline-none focus:border-neutral-400 dark:border-neutral-700 dark:text-neutral-200" />
                     <button type="submit" disabled={!draft.trim()} className="cursor-pointer rounded-md bg-neutral-800 px-2.5 py-1 text-sm font-semibold text-white disabled:opacity-40 dark:bg-neutral-200 dark:text-neutral-900">Add</button>
                   </motion.form>

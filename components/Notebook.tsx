@@ -30,7 +30,7 @@ export default function Notebook() {
   }
   const open = entries?.filter(isOpen).length ?? 0;
   const books = [{ id: "mistake-notebook", title: "Mistake Notebook", author: "Your learning, revisited", year: "Alfred", stars: 0, desc: "Every gap Alfred spotted, with your words and the right idea from your source.", chapters: (entries || []).map((e) => e.title), images: { front: "/images/mistake-notebook-cover.png" }, spineBg: "#b97558", spineInk: "#f5f2e8", backBg: "#e8e7da" }];
-  return <div className="app-shell"><WorkspaceHeader active="/notebook" /><main className="main notebook-page"><section className="notebook-page-content">
+  return <div className="app-shell"><WorkspaceHeader active="/notebook" /><main className="main notebook-page" id="main-content"><section className="notebook-page-content">
     {error && <p role="alert">{error} <button onClick={() => void refresh()}>Refresh</button></p>}
     {!entries ? <p role="status">Opening your notebook…</p>
       : page !== null ? <NotebookReader entries={entries} initialPage={page} onClose={() => setPage(null)} busy={busy}

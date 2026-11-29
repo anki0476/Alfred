@@ -41,7 +41,7 @@ const privacy = [
 const Grid = ({ items }: { items: string[][] }) => <div className="about-measures">{items.map(([title, text]) => <section key={title}><h3>{title}</h3><p>{text}</p></section>)}</div>;
 
 export default function AboutPage() {
-  return <div className="app-shell"><WorkspaceHeader active="/about" /><main className="about-alfred">
+  return <div className="app-shell"><WorkspaceHeader active="/about" /><main id="main-content" className="about-alfred">
     <span className="eyebrow">A LITTLE CURIOSITY. A LITTLE CARE.</span>
     <h1>About Alfred</h1>
     <p className="about-intro">Alfred is a voice-first study companion built on the Feynman technique: if you can teach it, you understand it. Bring what you're studying, teach it to Alfred out loud, and it checks you against your own source, challenges you when you're wrong, and doesn't let go until you really get it.</p>

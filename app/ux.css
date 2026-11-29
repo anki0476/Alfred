@@ -1,0 +1,31 @@
+/* Interface polish from the Web Interface Guidelines (vercel-labs/web-interface-guidelines). */
+
+/* Headings never end on a lone word; paragraphs avoid orphans. */
+h1, h2, h3 { text-wrap: balance; }
+p, li, blockquote { text-wrap: pretty; }
+
+/* Skip link: hidden until focused with the keyboard. */
+.skip-link {
+  position: absolute; left: 16px; top: -100px; z-index: 1000;
+  padding: 10px 16px; border-radius: 10px; background: var(--accent, #475cda); color: #fff; font-weight: 600;
+  transition: top 0.15s;
+}
+.skip-link:focus, .skip-link:focus-visible { top: 12px; outline: 3px solid #9ba5e0; outline-offset: 2px; }
+#main-content { scroll-margin-top: 16px; }
+#main-content:focus { outline: none; }
+
+/* Native dropdowns: explicit colours so Windows dark mode never renders them unreadable; visible keyboard focus. */
+select { background-color: #fff; color: var(--ink, #22252d); }
+select option { background-color: #fff; color: #22252d; }
+html[data-theme="dark"] select { background-color: #202735; color: var(--ink, #e9edf6); }
+html[data-theme="dark"] select option { background-color: #202735; color: #e9edf6; }
+select:focus-visible { outline: 3px solid #9ba5e0; outline-offset: 2px; }
+
+/* Taps show a soft accent flash instead of the default grey box. */
+html { -webkit-tap-highlight-color: rgba(71, 92, 218, 0.12); }
+
+/* Scrolling inside panels and dialogs never drags the page behind them. */
+.side-panel, .material-view, .material-view-backdrop, .reader-scroll, .notebook-reader, .header-todo-pop, .pomodoro-pop { overscroll-behavior: contain; }
+
+/* Images keep their aspect ratio while loading. */
+.reader-cover { height: auto; max-width: 100%; }

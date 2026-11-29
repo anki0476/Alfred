@@ -11,6 +11,15 @@ export function HeaderTodo() {
   const [mode, setMode] = useState<"closed" | "peek" | "open">("closed");
   const box = useRef<HTMLDivElement>(null);
   const leave = useRef<number>(0);
+  // Once the page is idle, build the widget (hidden) and load its data, so opening it only reveals it.
+  const [warm, setWarm] = useState(false);
+  useEffect(() => { const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500)); idle(() => { void load(); setWarm(true); }); }, []);
+  // While the list is showing, the 3D mascot underneath pauses (no redraws behind the pop-up).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (mode === "closed") delete root.dataset.overlay; else root.dataset.overlay = "todo";
+    return () => { delete root.dataset.overlay; };
+  }, [mode]);
 
   useEffect(() => {
     if (mode !== "open") return;
@@ -20,7 +29,7 @@ export function HeaderTodo() {
     return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
   }, [mode]);
 
-  const enter = () => { clearTimeout(leave.current); void load(); setMode((m) => (m === "closed" ? "peek" : m)); };
+  const enter = () => { clearTimeout(leave.current); setWarm(true); setMode((m) => (m === "closed" ? "peek" : m)); };
   const exit = () => { leave.current = window.setTimeout(() => setMode((m) => (m === "peek" ? "closed" : m)), 180); };
 
   // Right-aligned under the icon, shifted so the island never runs off the left edge on narrow screens.
@@ -35,10 +44,10 @@ export function HeaderTodo() {
   return (
     <div className="header-todo" ref={box} onPointerEnter={(e) => { if (e.pointerType !== "touch") enter(); }} onPointerLeave={(e) => { if (e.pointerType !== "touch") exit(); }}>
       <button className="workspace-settings header-todo-button" aria-expanded={mode === "open"} aria-label="Revision to-do" title="Revision to-do"
-        onFocus={() => void load()} onClick={() => setMode((m) => (m === "open" ? "closed" : "open"))}>
+        onFocus={() => setWarm(true)} onClick={() => { setWarm(true); setMode((m) => (m === "open" ? "closed" : "open")); }}>
         <ListTodo size={18} />
       </button>
-      {mode !== "closed" && <div className={`header-todo-pop ${mode === "open" ? "is-open" : ""}`} style={fit()} role={mode === "open" ? "dialog" : undefined} aria-label="Revision to-do">
+      {(warm || mode !== "closed") && <div className={`header-todo-pop ${mode === "open" ? "is-open" : ""}`} hidden={mode === "closed"} style={mode === "closed" ? undefined : fit()} role={mode === "open" ? "dialog" : undefined} aria-label="Revision to-do">
         <Suspense fallback={null}><StudyTodo page="header" open={mode === "open"} onOpenChange={(o) => setMode(o ? "open" : "closed")} /></Suspense>
       </div>}
     </div>

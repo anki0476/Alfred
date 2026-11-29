@@ -604,7 +604,7 @@ export default function Studio() {
   return (
     <div className="app-shell" ref={shellRef} style={{ "--voice-level": 0 } as CSSProperties}>
       <WorkspaceHeader active="/studio" />
-      <main className="main">
+      <main className="main" id="main-content">
         {(listening || speaking) && <div className="voice-notch-dock"><div className={`voice-notch ${listening ? "is-listening" : ""} is-active`}>
           <VoiceOrb listening={listening && !speaking} />
           <span className="notch-label" role="status">{statusLabel}</span>
@@ -649,7 +649,7 @@ export default function Studio() {
             {phase === "explain" || (phase === "done" && topic) ? <p className="studio-topic"><Sparkles size={17} /> {topic}{stage === "revisit" && <span className="subject-tag">Revisiting a mistake</span>}</p> : <>
               <p>{p.askTopic}</p>
               <form className="studio-topic-form" onSubmit={(e) => { e.preventDefault(); void scope(topicInput); }}>
-                <input value={topicInput} onChange={(e) => setTopicInput(e.target.value)} maxLength={300} placeholder="e.g. why we don't divide by x in x² = 3x" disabled={Boolean(busy)} aria-label="Topic you will explain" />
+                <input name="topic" autoComplete="off" value={topicInput} onChange={(e) => setTopicInput(e.target.value)} maxLength={300} placeholder="e.g. why we don’t divide by x in x² = 3x…" disabled={Boolean(busy)} aria-label="Topic you will explain" />
                 <select value={level} onChange={(e) => setLevel(e.target.value as Level)} aria-label="Level">{Object.entries(levels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                 <button className="primary-button" disabled={Boolean(busy) || topicInput.trim().length < 2}>Find it</button>
               </form>
@@ -666,7 +666,7 @@ export default function Studio() {
           {phase === "explain" && <section className={`composer-card ${listening ? "voice-listening" : ""}`}>
             <div className="composer-heading"><span className="small-label">{stage === "brush_up" ? `BRUSH-UP · ${brushQueue.length} LEFT` : stage === "guide" ? "STEP BY STEP" : stage === "revisit" ? "REVISIT" : "YOUR EXPLANATION"}</span><span className={`live-state ${listening ? "is-recording" : ""}`}>{listening && <span className="record-dot" />}{statusLabel}</span></div>
             {question && <p className="studio-current-question">{question}</p>}
-            <textarea aria-label="Your explanation" placeholder={listening ? "Start talking — your words appear here…" : "Explain it in your own words…"} value={draft} maxLength={4000} disabled={!canExplain} onChange={(e) => { setDraft(e.target.value); heard(); if (!e.target.value.trim()) turnClips.current = []; }} />
+            <textarea name="explanation" autoComplete="off" aria-label="Your explanation" placeholder={listening ? "Start talking — your words appear here…" : "Explain it in your own words…"} value={draft} maxLength={4000} disabled={!canExplain} onChange={(e) => { setDraft(e.target.value); heard(); if (!e.target.value.trim()) turnClips.current = []; }} />
             {interim && <p className="studio-interim" aria-live="off">{interim}…</p>}
             {audioStuck && <div className="audio-retry"><span>Part of your explanation is waiting to be transcribed. It's kept here until it goes through.</span><button className="text-button" onClick={() => { setError(""); void drain(); }}>Retry</button></div>}
             <div className="composer-actions">

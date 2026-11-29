@@ -58,7 +58,7 @@ export const TranscribeVoiceMessage: React.FC<VoiceMessageProps> = ({ src, durat
         {/* Transcription toggle */}
         <button type="button" title={showTranscription ? "Hide transcription" : "Show transcription"} aria-pressed={showTranscription}
           onClick={() => setShowTranscription(!showTranscription)}
-          className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-all duration-300 sm:h-14 sm:w-14 ${showTranscription
+          className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-[background-color,border-color,color] duration-300 sm:h-14 sm:w-14 ${showTranscription
             ? "border-neutral-200 bg-transparent text-neutral-900 dark:border-white/20 dark:text-white"
             : "border-transparent bg-neutral-100 text-neutral-900 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-white dark:hover:bg-neutral-700"}`}>
           <TbMessageFilled size={24} />
@@ -67,7 +67,7 @@ export const TranscribeVoiceMessage: React.FC<VoiceMessageProps> = ({ src, durat
         {/* Player pill */}
         <div className="flex items-center gap-2 rounded-full border border-black/5 bg-neutral-100 px-3 py-2 shadow-sm transition-colors sm:gap-3 sm:px-4 sm:py-3 dark:border-white/5 dark:bg-neutral-800">
           <button type="button" onClick={toggle} aria-label={isPlaying ? `Pause ${label}` : `Play ${label}`}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center text-neutral-900 transition-all active:scale-90 sm:h-8 sm:w-8 dark:text-white">
+            className="flex h-7 w-7 cursor-pointer items-center justify-center text-neutral-900 transition-transform active:scale-90 sm:h-8 sm:w-8 dark:text-white">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={isPlaying ? "pause" : "play"} initial={{ opacity: 0, scale: 0, filter: "blur(4px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 0, filter: "blur(4px)" }} transition={{ duration: 0.3 }}>
                 {isPlaying ? <TbPlayerPauseFilled size={22} /> : <TbPlayerPlayFilled size={22} className="ml-0.5" />}

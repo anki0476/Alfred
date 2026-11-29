@@ -64,7 +64,7 @@ export function NotebookReader({ entries, initialPage, onClose, ...actions }: Ac
     </header>
     <div className="reader-scroll" ref={paper}>
       <article key={page} className={`reader-paper turn-${direction}`} style={{ width: `${zoom * 6.4}px` }}>
-        {page === 0 ? <img className="reader-cover" src="/images/mistake-notebook-cover.png" alt="Mistake Notebook — Alfred" /> : entry ? <div className="reader-page-content">
+        {page === 0 ? <img className="reader-cover" src="/images/mistake-notebook-cover.png" alt="Mistake Notebook — Alfred" width={1024} height={1536} decoding="async" /> : entry ? <div className="reader-page-content">
           <span className="eyebrow">ENTRY {Math.floor((page - 1) / 2) + 1} · {reflection ? "THE RIGHT IDEA" : "WHAT I SAID"}</span>
           <h1>{entry.title}</h1>
           <p className="reader-date">{new Date(entry.at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>

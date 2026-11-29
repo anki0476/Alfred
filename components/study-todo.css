@@ -13,3 +13,4 @@
 .header-todo-pop:not(.is-open){animation:todo-peek .16s ease-out}
 @keyframes todo-peek{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
+.header-todo-pop[hidden]{display:none}

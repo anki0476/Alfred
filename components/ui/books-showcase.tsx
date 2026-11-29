@@ -1475,6 +1475,7 @@ export function BooksShowcase({
         return;
       }
       rafId = requestAnimationFrame(animate);
+      if (document.documentElement.dataset.overlay) return;   // a header pop-up covers the scene: skip drawing
       if (timestamp - lastFrameTime < frameInterval) return;
       lastFrameTime = timestamp;
       timer.update(timestamp);
