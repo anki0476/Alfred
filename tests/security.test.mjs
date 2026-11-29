@@ -6,7 +6,7 @@ import { readLimitedBody, readJson, readForm, assertSameOrigin } from '../lib/re
 import { consumeBudget, enforceRequestBudget } from '../lib/request-budget.ts';
 
 const origin = 'https://alfred.example';
-const request = (body, headers={}) => new Request(origin+'/api/learning', {method:'POST', body, headers, duplex:'half'});
+const request = (body, headers={}) => new Request(origin+'/api/tutor', {method:'POST', body, headers, duplex:'half'});
 function database() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync(new URL('../drizzle/0003_calm_mercury.sql', import.meta.url),'utf8'));
@@ -52,10 +52,10 @@ test('atomic SQL quota permits exactly the budget and resets at the next window'
 test('IP limit survives rotated visitor cookies; budgets never store raw IP', async () => {
   const {sqlite,db}=database();
   try {
-    const req=i=>new Request(origin+'/api/material-practice',{method:'POST',headers:{'cf-connecting-ip':'192.0.2.10',cookie:`alfred-visitor=${i}`}});
-    for(let i=0;i<6;i++)assert.equal(await enforceRequestBudget(req(i),db),null);
-    assert.equal((await enforceRequestBudget(req(7),db)).status,429);
-    assert.equal(sqlite.prepare("SELECT used FROM request_budgets WHERE id='materials:hour'").get().used,6);
+    const req=i=>new Request(origin+'/api/tutor',{method:'POST',headers:{'cf-connecting-ip':'192.0.2.10',cookie:`alfred-visitor=${i}`}});
+    for(let i=0;i<30;i++)assert.equal(await enforceRequestBudget(req(i),db),null);
+    assert.equal((await enforceRequestBudget(req(31),db)).status,429);
+    assert.equal(sqlite.prepare("SELECT used FROM request_budgets WHERE id='practice:hour'").get().used,30);
     assert.ok(!JSON.stringify(sqlite.prepare('SELECT * FROM request_budgets').all()).includes('192.0.2.10'));
   } finally {sqlite.close();}
 });
@@ -74,8 +74,8 @@ test('aggregate cap still applies when visitor network identifiers rotate', asyn
   const {sqlite,db}=database();
   try {
     const window=Math.floor(Date.now()/3600000);
-    sqlite.prepare('INSERT INTO request_budgets VALUES (?,?,?,?)').run('materials:hour',window,100,(window+1)*3600);
-    const denied=await enforceRequestBudget(new Request(origin+'/api/material-practice',{method:'POST',headers:{'cf-connecting-ip':'192.0.2.99'}}),db);
+    sqlite.prepare('INSERT INTO request_budgets VALUES (?,?,?,?)').run('practice:hour',window,1000,(window+1)*3600);
+    const denied=await enforceRequestBudget(new Request(origin+'/api/tutor',{method:'POST',headers:{'cf-connecting-ip':'192.0.2.99'}}),db);
     assert.equal(denied.status,429);
     assert.equal(denied.headers.get('cache-control'),'no-store');
     assert.equal(denied.headers.get('retry-after'),'60');
@@ -87,7 +87,7 @@ test('quota storage failure fails closed instead of invoking paid services', asy
   assert.equal((await enforceRequestBudget(request('{}'),broken)).status,503);
 });
 test('every POST handler uses a bounded parser', () => {
-  for(const name of ['alfred','learning','classroom','speech','material-practice']) {
+  for(const name of ['tutor','notebook','speech','read']) {
     const source=readFileSync(new URL(`../app/api/${name}/route.ts`,import.meta.url),'utf8');
     assert.match(source,/readJson\(request,|readForm\(request,/);
     assert.doesNotMatch(source,/await request\.(json|text|formData)\(/);

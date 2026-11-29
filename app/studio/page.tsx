@@ -1,1 +1,5 @@
-export {default} from "./LegacyStudio";
+import Studio from "../../components/studio/Studio";
+
+export default function StudioPage() {
+  return <Studio />;
+}

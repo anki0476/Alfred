@@ -312,6 +312,8 @@ type MarkDefinition = {
   css?: string;
   /** Filled marks sit behind the glyphs instead of on top of them. */
   behindText?: boolean;
+  /** Easing for the draw (default: a quick ease-out). */
+  easing?: string;
 };
 
 const marks = {
@@ -321,9 +323,10 @@ const marks = {
     color: "text-[#98a18f]",
     viewBox: "0 0 274 338",
     strokes: [
-      { d: "M63 42 C57 63 36 77 43 105 C51 148 69 172 108 171 C133 173 146 153 156 136 C167 116 149 114 133 119 C112 125 95 153 97 178 C98 201 122 217 149 232 C176 247 199 248 228 251", width: 8 },
-      { d: "M189 214 Q207 236 231 254 Q199 276 171 297", width: 8 },
+      // A single stroke, so the whole arrow draws in one fluid motion with one easing curve.
+      { d: "M63 42 C57 63 36 77 43 105 C51 148 69 172 108 171 C133 173 146 153 156 136 C167 116 149 114 133 119 C112 125 95 153 97 178 C98 201 122 217 149 232 C176 247 199 248 229 252 Q207 236 189 214 M229 252 Q199 276 171 297", width: 8 },
     ],
+    easing: "cubic-bezier(0.65, 0, 0.35, 1)",
   },
   wavy: {
     wrapper: "relative inline-block whitespace-nowrap",
@@ -461,6 +464,7 @@ export function AnnotatedText({
     if (!element || !animate || reducedMotion.matches) return;
 
     const drawings = element.querySelectorAll("[data-annotation-drawing]");
+    const easing = element.getAttribute("data-annotation-easing") || "cubic-bezier(0.22, 0.61, 0.36, 1)";
     const animations = Array.from(drawings, (drawing, index) => {
       const reveal =
         drawing.getAttribute("data-annotation-drawing") === "reveal";
@@ -493,7 +497,7 @@ export function AnnotatedText({
         {
           duration: Math.max(0, duration) * 1000,
           delay: Math.max(0, delay) * 1000 + index * 160,
-          easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+          easing,
           fill: "backwards",
         },
       );
@@ -527,7 +531,7 @@ export function AnnotatedText({
   const decorationClass = cn(mark.decoration, color ?? mark.color);
 
   return (
-    <span ref={ref} className={cn(mark.wrapper, className)}>
+    <span ref={ref} className={cn(mark.wrapper, className)} data-annotation-easing={mark.easing}>
       {mark.behindText ? (
         // The mark is an opaque fill, so the words ride on top of it as ink.
         <span className="relative z-10">{children}</span>

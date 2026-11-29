@@ -1,0 +1,54 @@
+/* Study Studio — material-first teach-aloud flow. Builds on the base studio styles in globals.css. */
+.alfred-studio .studio-step { text-align: left; padding: 22px 26px 24px; margin-bottom: 18px; }
+.alfred-studio .studio-step > p { margin: 14px 0 0; max-width: none; color: var(--muted); }
+.studio-muted { color: var(--muted); font-size: 13px; }
+.studio-subhead { font-size: 14px; font-weight: 600; margin: 22px 0 10px; color: var(--ink); }
+.studio-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px; }
+.studio-material-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.studio-material-card {
+  display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--background, #fbfaf7); color: var(--ink);
+  transition: border-color .15s, transform .15s;
+}
+.studio-material-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.studio-material-card span { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.studio-material-card small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.studio-material, .studio-topic { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; color: var(--ink); }
+.studio-topic-form { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
+.studio-topic-form input { flex: 1 1 260px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: transparent; color: var(--ink); }
+.studio-topic-form select, .studio-select select { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: transparent; color: var(--ink); }
+.studio-select { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.studio-conversation { display: flex; flex-direction: column; gap: 14px; margin: 8px 0 18px; }
+.studio-student { align-self: flex-end; max-width: 85%; margin: 0; padding: 12px 16px; border-radius: 14px 14px 4px 14px; background: var(--soft, #eef0fb); color: var(--ink); font-style: normal; }
+.studio-alfred { margin: 0; }
+.studio-alfred.is-hint { border-left: 3px solid #e3b341; padding-left: 12px; }
+.studio-alfred.is-info p { color: var(--muted); }
+.studio-verdict { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.v-correct { background: #e3f4e8; color: #1f6b3a; }
+.v-partial { background: #fff3d6; color: #7a5600; }
+.v-incorrect { background: #fde8e4; color: #9a3412; }
+.v-unclear, .v-hint { background: #eef0fb; color: #3f4fb8; }
+.studio-evidence { margin-top: 8px; font-size: 14px; }
+.studio-evidence summary { cursor: pointer; color: var(--accent); }
+.studio-evidence blockquote { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--line); }
+.studio-evidence blockquote p { margin: 0; }
+.studio-evidence cite { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); font-style: normal; }
+.studio-current-question { margin: 6px 0 4px; font-weight: 600; color: var(--ink); }
+.studio-hint-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.studio-controls { flex-wrap: wrap; row-gap: 10px; }
+.studio-done { margin-bottom: 18px; }
+html[data-theme=dark] .studio-material-card { background: #202735; }
+html[data-theme=dark] .studio-student { background: #29334d; }
+html[data-theme=dark] .v-correct { background: #1d3a28; color: #9fe0b4; }
+html[data-theme=dark] .v-partial { background: #3d3214; color: #f2d58a; }
+html[data-theme=dark] .v-incorrect { background: #40231c; color: #f4b29f; }
+html[data-theme=dark] .v-unclear, html[data-theme=dark] .v-hint { background: #29334d; color: #b8c4ff; }
+@media (max-width: 640px) {
+  .alfred-studio .studio-step { padding: 18px 16px 20px; }
+  .studio-student { max-width: 100%; }
+}
+.studio-interim { margin: 6px 0 0; color: var(--muted); font-style: italic; font-size: 14px; }
+.studio-material .studio-remove { margin-left: auto; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 999px; color: var(--muted); }
+.studio-material .studio-remove:hover { color: var(--ink); background: var(--soft, #eef0fb); }
+.studio-reading { margin: 10px 0 0; }
+.studio-add { margin-top: 12px; display: inline-flex; align-items: center; gap: 6px; }

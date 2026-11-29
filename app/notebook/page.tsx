@@ -1,2 +1,2 @@
-import UnifiedNotebook from "../../components/UnifiedNotebook";
-export default function NotebookPage(){return <UnifiedNotebook/>;}
+import Notebook from "../../components/Notebook";
+export default function NotebookPage() { return <Notebook />; }

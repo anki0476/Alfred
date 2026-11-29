@@ -1,0 +1,21 @@
+services:
+  alfred:
+    build: .
+    ports:
+      - "3000:3000"
+    # Every key is optional. Without them the app still starts and shows
+    # "key not set" where a feature needs one. Put real values in a local
+    # .env file (copy .env.example); never commit it.
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v3}
+      SARVAM_SPEAKER: ${SARVAM_SPEAKER:-shubh}
+    volumes:
+      - alfred-data:/app/.wrangler/state
+    restart: unless-stopped
+
+volumes:
+  alfred-data:

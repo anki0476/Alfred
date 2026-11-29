@@ -6,6 +6,7 @@ import { MeetAlfred } from "./MeetAlfred";
 import { PopLink } from "../ui/pop-button";
 import { AnnotatedText } from "../ui/annotated-text";
 import { RetroComputer } from "./RetroComputer";
+import { SmoothScroll } from "../SmoothScroll";
 import "./landing.css";
 
 export default function LandingPage() {
@@ -14,7 +15,7 @@ export default function LandingPage() {
   const sound = false;
   const [intro, setIntro] = useState(0);
 
-  return <div className={`alfred-experience ${meeting ? "is-meeting" : ""}`} style={{ "--meet-x": `${meetPose.x}px`, "--meet-y": `${meetPose.y}px`, "--meet-height": `${meetPose.height}px` } as CSSProperties}><main className="alfred-landing" id="home">
+  return <div className={`alfred-experience ${meeting ? "is-meeting" : ""}`} style={{ "--meet-x": `${meetPose.x}px`, "--meet-y": `${meetPose.y}px`, "--meet-height": `${meetPose.height}px` } as CSSProperties}><SmoothScroll /><main className="alfred-landing" id="home">
     <a className="alfred-skip" href="#start-learning">Skip to start learning</a>
     <header className="alfred-header">
       <div className="alfred-identity">
@@ -34,8 +35,8 @@ export default function LandingPage() {
     <div className="alfred-centerpiece" key={intro}><RetroComputer sound={sound} showcase={meeting}/></div>
 
     {meeting && <MeetAlfred onClose={() => setMeeting(false)}/>}
-    <div className="alfred-side-note"><span className="alfred-asterisk" aria-hidden="true">✳</span><p>You do the explaining.<br/>I’ll bring the questions.</p></div>
-    <div className="alfred-hello"><span className="alfred-handwriting">your curious study companion</span><AnnotatedText key={intro} variant="loopArrow" delay={0.6} duration={1.35} color="text-[#98a18f]" className="alfred-arrow-annotation"><span aria-hidden="true">&nbsp;</span></AnnotatedText></div>
+    <div className="alfred-side-note"><span className="alfred-asterisk" aria-hidden="true">✳</span><p>You do the explaining.<br/>I’ll check it against your notes.</p></div>
+    <div className="alfred-hello"><span className="alfred-handwriting">your curious study companion</span><AnnotatedText key={intro} variant="loopArrow" delay={0.6} duration={1.6} color="text-[#98a18f]" className="alfred-arrow-annotation"><span aria-hidden="true">&nbsp;</span></AnnotatedText></div>
 
     <div className="alfred-start" id="start-learning">
       <p className="alfred-keyboard-hint"><span aria-hidden="true">⌨</span> Go on, press a key.</p>
@@ -53,20 +54,25 @@ export default function LandingPage() {
 
   </main>
   <section className="alfred-how" id="how-it-works" aria-labelledby="alfred-how-title"><div><span className="alfred-eyebrow">Learning by explaining</span><h2 id="alfred-how-title">Your thinking.<br/>A little clearer<span>.</span></h2><p>Explain, reflect, and try again.</p><a className="alfred-faq-start" href="/studio"><span>Start learning</span></a></div><div className="alfred-steps">
-        <section><span aria-hidden="true">✳</span><div><h3>Explain your approach</h3><p>Work through an algebra problem and tell Alfred how you got there. Use your voice or type it out.</p></div></section>
-        <section><span aria-hidden="true">⌘</span><div><h3>Make your thinking clear</h3><p>Check what Alfred understood before it looks at your reasoning. A good question can uncover a missed assumption.</p></div></section>
-        <section><span aria-hidden="true">✧</span><div><h3>Give it another go</h3><p>Refine your explanation, then try a fresh problem. The study studio keeps your learning evidence in view.</p></div></section>
+        <section><span aria-hidden="true">✳</span><div><h3>Bring your material</h3><p>Upload your notes, a chapter PDF or a photo of a textbook page, in any subject, then tell Alfred the topic you’ll teach.</p></div></section>
+        <section><span aria-hidden="true">⌘</span><div><h3>Teach it out loud</h3><p>Explain it hands-free in English, Hindi or Hinglish. Get it right and Alfred confirms it against your source; get it wrong and it challenges your reasoning instead of just correcting you.</p></div></section>
+        <section><span aria-hidden="true">✧</span><div><h3>Close the gaps</h3><p>Alfred walks you step by step to the right idea, brushes you up with fresh questions and saves every gap to your Mistake Notebook to revisit later.</p></div></section>
       </div></section>
   <section className="alfred-faq" id="faq" aria-labelledby="alfred-faq-title">
     <div className="alfred-faq-intro"><span className="alfred-eyebrow">A few things you might be wondering</span><h2 id="alfred-faq-title">Curiosity goes<br/>both ways<span>.</span></h2><p>Good questions are a great place to start.</p><div className="alfred-faq-mark" aria-hidden="true">?</div></div>
     <div className="alfred-faq-list">
       {[
-        ["What is Alfred?", "Alfred is a study companion that helps you work through your reasoning. Explain how you approached a problem, check what Alfred understood, and explore the steps that need another look."],
-        ["How is this different from asking for an answer?", "The starting point is your explanation. Alfred asks follow-up questions about your approach and helps you revisit assumptions, so you can understand why a method works and try it on a fresh problem."],
-        ["Do I have to speak out loud?", "You can speak or type in the study studio. If you use voice, you can review and edit the transcript before confirming it. Choose whichever helps you express your thinking."],
-        ["What can I study right now?", "This first version focuses on a small algebra practice set, including equations such as x² = x and x² = 3x. It’s a focused starting point for explaining your steps, checking solutions and spotting missed assumptions."],
-        ["What if Alfred misunderstands me?", "You get a confirmation step before your explanation is assessed. Edit the transcript or interpretation until it matches what you meant, then continue. You can also correct an earlier explanation in the study studio."],
-        ["Can Alfred make mistakes?", "Yes. Alfred uses AI to interpret explanations and choose follow-up questions. Mathematical checks support the current algebra exercises, but you should still review the reasoning and compare it with your course material when something seems wrong."],
+        ["What is Alfred?", "A voice-first study companion built on the Feynman technique: if you can teach it, you understand it. You bring what you’re studying, teach a topic to Alfred out loud, and it checks your explanation against your own material."],
+        ["How is this different from asking a chatbot?", "A chatbot gives you answers. Alfred makes you give them. When something’s off, it asks a question that exposes the gap and walks you to the right idea one step at a time. When you’re right, it brushes you up with fresh questions instead of moving on."],
+        ["What can I upload?", "PDFs (up to 200 MB), photos of pages, text or Markdown notes, in any subject, from school chapters to college notes and competitive-exam revision. You can add several files at once and Alfred searches them together. No notes handy? Try a built-in sample in maths, physics or biology."],
+        ["Do handwritten or scanned notes work?", "Yes. Alfred reads scanned PDFs and photos once, page by page, the first time you use them. After that, finding any topic in them takes just a few seconds."],
+        ["Do I have to speak out loud?", "Voice is the main way to use Alfred: turn the mic on once and talk hands-free, saying “finished” when you’re done. You can explain for as long as you need. Typing always works too."],
+        ["Can I explain in Hindi or Hinglish?", "Yes. Speak the way you think, in English, Hindi or a mix. Switch Alfred to हिंदी and it replies and speaks in Hindi. Your accent or grammar is never judged."],
+        ["What happens when I get stuck?", "If you go quiet for five seconds while explaining, Alfred asks if you’d like a hint. Say yes for a nudge (never the answer), no to keep thinking, or just carry on talking."],
+        ["What is the Mistake Notebook?", "Every gap Alfred finds is saved with your own words, the right idea and the passage from your notes. Say “revisit my mistakes” and Alfred tests you on one with a fresh question. Answer it correctly without a hint and it’s marked as understood."],
+        ["What if Alfred mishears me?", "If a word or number is unclear, Alfred asks you to clarify before judging anything. A mishearing is never recorded as a mistake, and you can always edit what it heard."],
+        ["Can Alfred make mistakes?", "Yes. Alfred uses AI, so it can be wrong. That’s why it judges you only against what your own material says, and shows the exact passage behind every judgement so you can check it."],
+        ["Where do my files go?", "Your files stay in your browser. When you name a topic, only the few relevant passages are sent to the AI, never the whole file. Your voice recordings are turned into text and then discarded."],
       ].map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true"/></summary><p>{answer}</p></details>)}
       <a className="alfred-faq-start" href="/studio">Ready to think it through? <span>Start learning</span></a>
     </div>

@@ -30,8 +30,9 @@ export async function enforceRequestBudget(request: Request, db?: BudgetDB): Pro
     if (!await consumeBudget(db, `peer:${peer}:minute`, 180, 60)) return deny(429, "Too many requests. Please wait a minute and retry.");
     if (request.method === "POST") {
       const path = new URL(request.url).pathname.replace(/\/$/, "");
-      const group = path === "/api/material-practice" ? "materials" : path === "/api/speech" ? "voice" : "practice";
-      const policy = { materials: [6, 100, 500], voice: [60, 3000, 10000], practice: [30, 1000, 5000] }[group];
+      const group = path === "/api/speech" ? "voice" : path === "/api/read" ? "reading" : "practice";
+      // Reading = one-time page transcription of scanned notes (a long book needs many batches).
+      const policy = { voice: [60, 3000, 10000], reading: [60, 2000, 10000], practice: [30, 1000, 5000] }[group];
       const gates: [string, number, number][] = [
         [`${group}:${peer}:minute`, policy[0], 60],
         [`${group}:hour`, policy[1], 3600], [`${group}:day`, policy[2], 86400],
