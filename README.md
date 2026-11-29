@@ -48,7 +48,7 @@ Spoken commands (English, Hinglish, Hindi): *finished / ho gaya*, *hint / hint d
 - **Long explanations are safe.** Speech is cut into ≤ 20 s pieces at natural pauses, measured against the room's own noise level, and any piece that fails to upload is kept and retried.
 - **It talks back naturally.** Replies are spoken sentence by sentence as soon as each is ready, with short filler lines ("let me check that against your notes…") while the model thinks.
 - **Pomodoro timer** in the header (25/5, long break every 4 sessions). It keeps running across pages, and Alfred announces breaks.
-- **Premium look** (default): mascot moods (thinking, happy, curious, hint), page transitions, a hand-drawn loader and a celebration moment. Turn it off in **Settings → Appearance → Premium look** (or add `?ui=classic` to the URL) for the original design.
+- **Premium look** (always enabled): mascot moods (thinking, happy, curious, hint), page transitions, a hand-drawn loader and a celebration moment. **Settings → Appearance → Dark theme** uses an animated sun/moon switch and remembers your theme on this device.
 
 ## How it works
 
@@ -81,3 +81,7 @@ Long explanations are safe: the recorder cuts speech at natural pauses (measured
 ## Credits
 
 Voice interaction is adapted from [SceneSense](https://github.com/anki0476/SceneSense). The landing page's retro computer is adapted from the author's [creativejuices](https://github.com/anki0476/creativejuices) portfolio. Product vision and roadmap: [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md).
+# Music attribution
+
+Background music is **City Nights** by [Purrple Cat](https://purrplecat.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original tracks come from the [creator's official downloads](https://purrplecat.itch.io/city-nights). Alfred concatenates the 11 tracks in album order and re-encodes them for looping playback. See [audio credits](public/audio/CITY-NIGHTS-CREDITS.txt) for track names, original-file hashes and modification details, and [the full licence](public/audio/CC-BY-4.0.txt). Preserve these notices with redistributed audio; the software licence does not replace the music licence.
+

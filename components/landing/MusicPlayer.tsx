@@ -53,12 +53,12 @@ export function MusicPlayer({ active }: { active: boolean }) {
     setFailed(false); playback.current?.toggle();
   };
   return <aside className={`music-player ${playing ? 'is-playing' : ''}`} hidden={!active} aria-label="Background music player">
-    <audio ref={audio} src="/audio/chill-vibes.mp3" loop preload="metadata" onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setFailed(true); setPlaying(false); }}/>
+    <audio ref={audio} src="/audio/city-nights.mp3" loop preload="metadata" onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setFailed(true); setPlaying(false); }}/>
     <button className="music-record-button" onClick={toggle} aria-label={playing ? 'Pause background music' : 'Play background music'} aria-pressed={playing}>
       <span className="music-tonearm"><i/></span>
       <span className="music-record"><span className="music-label">✳<i/></span></span>
       <span className="music-play-icon" aria-hidden="true">{playing ? 'Ⅱ' : '▶'}</span>
     </button>
-    <div className="music-settings"><span className="music-title">CHILL VIBES</span><span className="music-status" role="status">{failed ? 'Tap to retry' : playing ? 'Playing · BGM' : 'Paused · BGM'}</span><label>Volume<input type="range" min="0" max="1" step=".01" value={volume} onChange={event => setVolume(Number(event.target.value))} aria-label="Background music volume"/></label></div>
+    <div className="music-settings"><span className="music-title">CITY NIGHTS</span><span className="music-status" role="status">{failed ? 'Tap to retry' : playing ? 'Playing · BGM' : 'Paused · BGM'}</span><label>Volume<input type="range" min="0" max="1" step=".01" value={volume} onChange={event => setVolume(Number(event.target.value))} aria-label="Background music volume"/></label><a className="music-credit" href="/about#music-credits">Music credits</a></div>
   </aside>;
 }

@@ -2,7 +2,7 @@
   Alfred — premium look.
   A refinement layer on top of the classic design: same layout, fonts, palette and flow, with
   richer depth, typography, motion and polish. Every rule is scoped to html[data-ui="premium"],
-  so switching Settings → Appearance → "Premium look" off (or ?ui=classic) restores the classic look.
+  with premium styling always enabled.
   Colours come from tokens defined for both light and dark themes. Animations only use
   transform/opacity so scrolling stays smooth.
 */

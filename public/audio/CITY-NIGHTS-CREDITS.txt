@@ -1,0 +1,41 @@
+CITY NIGHTS — MUSIC ATTRIBUTION
+Music by Purrple Cat (https://purrplecat.com/)
+Album: City Nights, released April 20, 2021.
+Source and official downloads: https://purrplecat.itch.io/city-nights
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Full legal text: CC-BY-4.0.txt in this directory.
+
+Retrieved November 29, 2026. The creator's album page identifies the asset
+licence as Creative Commons Attribution v4.0 International and permits
+use in monetized games with credit to Purrple Cat.
+
+Changes for Alfred: all 11 artist-provided MP3 tracks concatenated in album
+order, re-encoded to 96 kbps stereo MP3 at 44.1 kHz, and played on repeat.
+No endorsement by Purrple Cat is implied. The music remains under CC BY 4.0;
+Alfred's software licence does not override this licence for the music.
+Preserve this attribution and licence when redistributing the audio.
+
+TRACK ORDER AND SHA-256 OF ORIGINAL DOWNLOADED FILES
+1. Crescent Moon
+   F22ED3076B331E5C88BF11FEE7238F90FC104AC7BF671DEA5BBF578FA44705A5
+2. Star Bright
+   9EBEDFD942BD891D2E84869FB8EBDE613EE4B53741099D6C792B087A4E34636A
+3. Solitude
+   9F037D04BFDD9E18749C0A70B6BEA405780F346D31B7AB534762D525B8B1D563
+4. Wish You Were Here
+   C4A80F92BCEFB818A7482958D8A99D78D8BDD3F11DBE3CC758EFED06D97EB481
+5. Visions
+   8410B0C7C448FDA0F24830ABEBC11976DAC0E6BD796D827606A00D711808B222
+6. Can't Sleep
+   4C7093501C67CF23E14A43F2E381D647D8CE99C6C448A224082BE45D1A0CF47D
+7. Dark Corners
+   A304ECDC4B69C40D9884099043CCBC5F7256BEDFF648ECED99B7C590999F8CDE
+8. Streetlights
+   9A87054A0AF0D2C980D61B1E15BB21C4EDC17BEA846EED02F308D2A2B3ED6987
+9. Time to Think
+   832C100BAF95EB32E0228ED0D02289556319CD414B875E5D0360AF6B3F1EAB47
+10. Alley Cat
+   790373076B829CA8982B1A9BD1479389035D6BC1C206C5851DD4BE1776C4B55B
+11. Dancing Shadows
+   2335503A2DAD9EE8955A772925B63ADD9474AA6DFAE41231CD57EE8D6E7A2FD0

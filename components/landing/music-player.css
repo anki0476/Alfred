@@ -23,3 +23,4 @@
 .music-player{bottom:125px;right:24px}.music-player button{min-height:0;box-shadow:none}.music-player .music-settings{font-family:Arial,sans-serif}.music-player .music-title{font-size:12px}.music-player .music-status,.music-player .music-settings label{font-size:12px}@media(max-width:700px){.music-player{bottom:18px;right:12px}}
 
 .music-player { bottom: max(20px, env(safe-area-inset-bottom)); right: 20px; }
+.music-credit{font-size:12px;color:inherit;text-decoration:underline;text-underline-offset:3px}
