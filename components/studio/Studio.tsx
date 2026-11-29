@@ -17,7 +17,8 @@ import { browserRecognitionSupported, startBrowserRecognition, speakWithBrowser,
 import { phrases, languageNames } from "../../lib/voice-language";
 import { SAMPLES, MAX_FILE_BYTES, findMaterial, loadSample, materialPages, prepareUploads, storedMaterials, type Material } from "../../lib/materials-store";
 import { selectExcerpts, type SourceDoc } from "../../lib/retrieve";
-import { nextToRevisit, type NotebookEntry } from "../../lib/notebook";
+import { SESSION_KEY, readSession, type SavedSession } from "../../lib/studio-session";
+import { isOpen, nextToRevisit, type NotebookEntry } from "../../lib/notebook";
 import { levels, type Exchange, type Language, type Level, type Passage, type Stage, type TurnResult, type Verdict } from "../../lib/tutor";
 import "./studio.css";
 
@@ -112,6 +113,7 @@ export default function Studio() {
   const lastAlfred = useRef("");
   const handler = useRef<(text: string) => void>(() => {});
   const inFlight = useRef(false);        // one scope/turn request at a time
+  const restored = useRef(false);        // saving starts only after the saved session was restored
   const audioStuckRef = useRef(false);
   const revisitHelped = useRef(false);   // a guided revisit doesn't clear the mistake
   const levelShown = useRef(0);
@@ -132,11 +134,39 @@ export default function Studio() {
     const wanted = params.get("material");
     if (wanted) void findMaterial(wanted).then((m) => { if (m) chooseMaterial(m); });
     if (params.get("revisit")) setTimeout(() => void revisit(params.get("revisit") || undefined), 300);
+    if (!wanted && !params.get("revisit")) {
+      let saved: SavedSession | null = null;
+      try { saved = readSession(localStorage.getItem(SESSION_KEY)); } catch {}
+      if (saved) void (async () => {
+        const found = (await Promise.all(saved!.materialIds.map((id) => findMaterial(id).catch(() => null)))).filter((m): m is Material => Boolean(m));
+        const [primary, ...rest] = found;
+        if (!primary) { restored.current = true; return; } // the file is gone from this browser: start fresh
+        setMaterial(primary); setExtras(rest); found.forEach(prepareMaterial);
+        setLevel(saved!.level); setTopic(saved!.topic); setTopicInput(saved!.topicInput); setPassages(saved!.passages);
+        setStage(saved!.stage); setQuestion(saved!.question); setBrushQueue(saved!.brushQueue); setRevisitId(saved!.revisitId);
+        setMessages(saved!.messages); setDraft(saved!.draft); draftRef.current = saved!.draft;
+        setPhase(saved!.phase);
+        restored.current = true;
+      })();
+      else restored.current = true;
+    } else restored.current = true;
     return () => { void stopListeningRef.current?.(); stopSpeech(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { try { localStorage.setItem("alfred-language", language); localStorage.setItem("alfred-level", level); } catch {} }, [language, level]);
   useEffect(() => { conversationEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages.length]);
+  useEffect(() => {
+    if (!restored.current) return;
+    try {
+      if (phase === "source" || !material) { localStorage.removeItem(SESSION_KEY); return; }
+      const session: SavedSession = {
+        v: 1, savedAt: Date.now(), materialIds: [material, ...extras].filter((m): m is Material => Boolean(m)).map((m) => m.id),
+        phase, level, topic, topicInput, passages, stage, question, brushQueue, revisitId,
+        messages: messages.slice(-60), draft,
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch { /* storage full or blocked: the session just won't survive a reload */ }
+  }, [material, extras, phase, level, topic, topicInput, passages, stage, question, brushQueue, revisitId, messages, draft]);
 
   // ---------- speaking ----------
   function stopSpeech() {
@@ -468,7 +498,7 @@ export default function Studio() {
     try {
       const r = await fetch("/api/notebook"); const v = await r.json() as { entries: NotebookEntry[]; error?: string };
       if (!r.ok) throw new Error(v.error || "Your notebook could not load.");
-      const entry = (id && v.entries.find((e) => e.id === id && !e.resolved)) || nextToRevisit(v.entries);
+      const entry = (id && v.entries.find((e) => e.id === id && isOpen(e))) || nextToRevisit(v.entries);
       if (!entry) { setBusy(""); alfred(p.noMistakes, { kind: "info" }); await say(p.noMistakes); return; }
       const entryPassages = entry.sources.filter((s) => s.text.length >= 8).slice(0, 5).map((s) => ({ location: s.title.slice(0, 160), quote: s.text.slice(0, 900) }));
       const entryTopic = entry.topic || entry.title.slice(0, 300);

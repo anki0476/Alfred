@@ -41,5 +41,11 @@ export async function updateEntry(userId: string, id: string, change: (entry: No
   return next;
 }
 
+export const VERIFIED_STATUS = "Explained correctly on a fresh question";
+export const SELF_MARKED_STATUS = "Marked as understood by you (not yet retested)";
+/** Verified: the student answered a fresh revisit question correctly without a hint. */
 export const resolveEntry = (userId: string, id: string) =>
-  updateEntry(userId, id, (e) => ({ ...e, resolved: true, resolvedAt: new Date().toISOString(), status: "Explained correctly on a fresh question" }));
+  updateEntry(userId, id, (e) => ({ ...e, resolved: true, resolvedBy: "retest", resolvedAt: new Date().toISOString(), status: VERIFIED_STATUS }));
+/** Self-marked: the student says they understand it; nothing was checked, so it stays revisitable. */
+export const markUnderstood = (userId: string, id: string) =>
+  updateEntry(userId, id, (e) => ({ ...e, resolved: true, resolvedBy: "self", resolvedAt: new Date().toISOString(), status: SELF_MARKED_STATUS }));

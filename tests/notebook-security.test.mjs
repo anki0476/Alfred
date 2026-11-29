@@ -16,7 +16,7 @@ registerHooks({ resolve(specifier, context, nextResolve) {
   if (specifier === 'cloudflare:workers') return { url: 'data:text/javascript,export const env = {DB:globalThis.__alfredNotebookDB}', shortCircuit: true };
   return nextResolve(specifier, context);
 } });
-const { saveMistake, listNotebook, resolveEntry, updateEntry } = await import('../lib/server/notebook.ts');
+const { saveMistake, listNotebook, resolveEntry, markUnderstood, updateEntry, VERIFIED_STATUS, SELF_MARKED_STATUS } = await import('../lib/server/notebook.ts');
 const gap = { material: 'notes.md', topic: 'Zero-product rule', level: 'school', question: '', explanation: 'I divided both sides by x so x is 3', claim: 'Dividing by x is always fine', correction: 'Dividing by x loses x = 0; factorise instead.', evidence: [{ location: 'Section 3', quote: 'Dividing by x is only allowed when x ≠ 0' }] };
 
 test('a learner only sees, resolves and deletes their own mistakes', async () => {
@@ -30,9 +30,16 @@ test('a learner only sees, resolves and deletes their own mistakes', async () =>
     // The same gap on the same topic is stored once.
     assert.equal(await saveMistake('dummy-alice', gap), id);
     assert.equal((await listNotebook('dummy-alice')).length, 1);
+    // Marking it yourself is not the same as a verified retest.
+    await markUnderstood('dummy-alice', id);
+    let [entry] = await listNotebook('dummy-alice');
+    assert.equal(entry.resolvedBy, 'self');
+    assert.equal(entry.status, SELF_MARKED_STATUS);
     await resolveEntry('dummy-alice', id);
-    const [entry] = await listNotebook('dummy-alice');
+    [entry] = await listNotebook('dummy-alice');
     assert.equal(entry.resolved, true);
+    assert.equal(entry.resolvedBy, 'retest');
+    assert.equal(entry.status, VERIFIED_STATUS);
     assert.equal(entry.sources[0].title, 'notes.md · Section 3');
     await updateEntry('dummy-alice', id, () => null);
     assert.equal((await listNotebook('dummy-alice')).length, 0);

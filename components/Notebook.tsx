@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { BooksShowcase } from "./ui/books-showcase";
 import { NotebookReader } from "./NotebookReader";
-import type { NotebookEntry } from "../lib/notebook";
+import { isOpen, type NotebookEntry } from "../lib/notebook";
 import "./notebook.css";
 
 export default function Notebook() {
@@ -24,7 +24,7 @@ export default function Notebook() {
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
-  const open = entries?.filter((e) => !e.resolved).length ?? 0;
+  const open = entries?.filter(isOpen).length ?? 0;
   const books = [{ id: "mistake-notebook", title: "Mistake Notebook", author: "Your learning, revisited", year: "Alfred", stars: 0, desc: "Every gap Alfred spotted, with your words and the right idea from your source.", chapters: (entries || []).map((e) => e.title), images: { front: "/images/mistake-notebook-cover.png" }, spineBg: "#b97558", spineInk: "#f5f2e8", backBg: "#e8e7da" }];
   return <div className="app-shell"><WorkspaceHeader active="/notebook" /><main className="main notebook-page"><section className="notebook-page-content">
     {error && <p role="alert">{error} <button onClick={() => void refresh()}>Refresh</button></p>}

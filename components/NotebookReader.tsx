@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { NotebookEntry } from "../lib/notebook";
+import { isOpen, type NotebookEntry } from "../lib/notebook";
 
 type Actions = { onRevisit?: (e: NotebookEntry) => void; onResolve?: (e: NotebookEntry) => void; onReopen?: (e: NotebookEntry) => void; onDelete?: (e: NotebookEntry) => void; busy?: boolean };
 
 function EntryActions({ entry, onRevisit, onResolve, onReopen, onDelete, busy }: Actions & { entry: NotebookEntry }) {
   return <div className="button-row">
-    {!entry.resolved && entry.sources.length > 0 && onRevisit && <button disabled={busy} onClick={() => onRevisit(entry)}>Practise this again</button>}
+    {isOpen(entry) && entry.sources.length > 0 && onRevisit && <button disabled={busy} onClick={() => onRevisit(entry)}>{entry.resolvedBy === "self" ? "Prove it with a fresh question" : "Practise this again"}</button>}
     {!entry.resolved && onResolve && <button disabled={busy} onClick={() => onResolve(entry)}>Mark as understood</button>}
     {entry.resolved && onReopen && <button disabled={busy} onClick={() => onReopen(entry)}>Reopen</button>}
     {onDelete && <button disabled={busy} onClick={() => onDelete(entry)}>Delete</button>}

@@ -54,6 +54,15 @@ How to respond (this is the heart of Alfred — follow it exactly):
 - If the student asks something the passages do not cover, say the source doesn't cover it and steer back.
 - Keep reply under 90 words.`;
 
+const UNSUPPORTED_REPLY: Record<Language, string> = {
+  "en-IN": "Before I judge that, I want to be sure I'm checking it against your notes.",
+  "hi-IN": "इसे जाँचने से पहले मैं पक्का करना चाहता हूँ कि मैं इसे आपके नोट्स से ही मिला रहा हूँ।",
+};
+const UNSUPPORTED_QUESTION: Record<Language, string> = {
+  "en-IN": "Could you say the key step once more, in your own words?",
+  "hi-IN": "क्या आप मुख्य बात एक बार फिर अपने शब्दों में बता सकते हैं?",
+};
+
 /** Steps 3–4: the student explains; Alfred judges against the source, challenges, guides or brushes up. */
 export async function tutorTurn(call: ModelCall, request: TurnRequest): Promise<TurnResult> {
   const raw = await structured(call, "tutor_turn", `${PERSONA} ${SAFETY}${STAGE_RULES}${languageRule(request.language)}`,
@@ -62,8 +71,15 @@ export async function tutorTurn(call: ModelCall, request: TurnRequest): Promise<
       questionBeingAnswered: request.question || null, passages: request.passages,
       conversation: request.history.slice(-12), studentLatest: request.explanation, studentUsedHint: request.assisted,
     }), turnFormat);
-  const turn = readTurn(raw);
-  const evidence = groundedEvidence(turn.evidence, request.passages);
+  const parsed = readTurn(raw);
+  const evidence = groundedEvidence(parsed.evidence, request.passages);
+  // Grounded or silent: a verdict whose quotes aren't actually in the source is not shown as a judgement.
+  // It stays pending as "unclear" (Alfred asks the student to restate), and nothing is saved or praised.
+  const unsupported = parsed.verdict !== "unclear" && evidence.length === 0;
+  const turn: TurnResult = unsupported
+    ? { verdict: "unclear", reply: UNSUPPORTED_REPLY[request.language], question: UNSUPPORTED_QUESTION[request.language], brushUps: [], evidence: [], gap: null }
+    : parsed;
+  if (unsupported) return turn;
   const brushUps = turn.verdict === "correct" && (request.stage === "explain" || request.stage === "guide") ? turn.brushUps.slice(0, 3) : [];
   const question = turn.verdict === "correct" ? (brushUps[0] || "") : turn.question;
   const gap = turn.verdict === "partial" || turn.verdict === "incorrect" ? turn.gap : null;

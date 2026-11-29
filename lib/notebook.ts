@@ -16,12 +16,16 @@ export type NotebookEntry = {
   level?: Level;
   claim?: string;
   resolved?: boolean;
+  /** How it was resolved: a verified, unaided retest, or the student marking it themselves. */
+  resolvedBy?: "retest" | "self";
   resolvedAt?: string;
 };
 
-export const isOpen = (entry: NotebookEntry) => !entry.resolved;
+export const isOpen = (entry: NotebookEntry) => !entry.resolved || entry.resolvedBy === "self";
 
 /** The entry "Alfred, revisit my mistakes" should pick: the most recent open mistake with sources. */
 export function nextToRevisit(entries: NotebookEntry[]) {
-  return entries.filter((e) => isOpen(e) && e.sources.length > 0).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
+  // Unchecked mistakes first, then self-marked ones (never verified), newest first.
+  const candidates = entries.filter((e) => isOpen(e) && e.sources.length > 0).sort((a, b) => b.at.localeCompare(a.at));
+  return candidates.find((e) => !e.resolved) ?? candidates[0] ?? null;
 }

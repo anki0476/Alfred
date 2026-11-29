@@ -60,8 +60,8 @@ export async function POST(request: Request) {
       const input = turnRequest.parse(body);
       const turn = await tutorTurn(openai, input);
       let savedMistake: string | null = null, resolved = false;
-      if (turn.gap && input.stage !== "revisit") {
-        savedMistake = await saveMistake(userId, { material: input.material, topic: input.topic, level: input.level, question: input.question, explanation: input.explanation, claim: turn.gap.claim, correction: turn.gap.correction, evidence: turn.evidence.length ? turn.evidence : input.passages.slice(0, 2) });
+      if (turn.gap && turn.evidence.length && input.stage !== "revisit") {
+        savedMistake = await saveMistake(userId, { material: input.material, topic: input.topic, level: input.level, question: input.question, explanation: input.explanation, claim: turn.gap.claim, correction: turn.gap.correction, evidence: turn.evidence });
       }
       if (input.stage === "revisit" && input.revisitId && turn.verdict === "correct" && !input.assisted) {
         await resolveEntry(userId, input.revisitId); resolved = true;

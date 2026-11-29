@@ -2,7 +2,7 @@ import { z } from "zod";
 import { readJson } from "../../../lib/request-security";
 import { getLearningIdentity } from "../../../lib/learning-identity";
 import { AppError } from "../../../lib/app-error";
-import { listNotebook, resolveEntry, updateEntry } from "../../../lib/server/notebook";
+import { listNotebook, markUnderstood, updateEntry } from "../../../lib/server/notebook";
 
 export const dynamic = "force-dynamic";
 const reply = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
@@ -19,8 +19,9 @@ export async function POST(request: Request) {
   try {
     const { userId } = await getLearningIdentity(request);
     const { operation, id } = action.parse(await readJson(request, 4000));
-    if (operation === "resolve") await resolveEntry(userId, id);
-    if (operation === "reopen") await updateEntry(userId, id, (e) => ({ ...e, resolved: false, resolvedAt: undefined, status: "Needs practice" }));
+    // Manual marking never claims verification; only a correct, unaided revisit does (see /api/tutor).
+    if (operation === "resolve") await markUnderstood(userId, id);
+    if (operation === "reopen") await updateEntry(userId, id, (e) => ({ ...e, resolved: false, resolvedBy: undefined, resolvedAt: undefined, status: "Needs practice" }));
     if (operation === "delete") await updateEntry(userId, id, () => null);
     return reply({ entries: await listNotebook(userId) });
   } catch (error) {

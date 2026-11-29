@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { quotedFrom, groundedEvidence, turnRequest } from "../lib/tutor";
 import { scopeTopic, tutorTurn, hintFor, type ModelCall } from "../lib/server/tutor";
-import { nextToRevisit, type NotebookEntry } from "../lib/notebook";
+import { isOpen, nextToRevisit, type NotebookEntry } from "../lib/notebook";
+import { readSession, SESSION_MAX_AGE_MS, type SavedSession } from "../lib/studio-session";
 
 const notes = "Dividing by x is only allowed when x ≠ 0, so this step silently throws away the possibility that x = 0. The safe method is to rewrite the equation as x² − 3x = 0 and factorise.";
 const passages = [{ location: "Section 3", quote: notes }];
@@ -27,13 +28,24 @@ test("a correct explanation earns brush-up questions and saves no gap", async ()
   assert.equal(turn.evidence.length, 1);
 });
 
-test("a wrong explanation is challenged with a question; ungrounded evidence is dropped", async () => {
+test("a verdict with no grounded evidence is withheld, not shown as a judgement", async () => {
+  const wrong = await tutorTurn(fake({ verdict: "incorrect", reply: "You found x = 3. What happens if x is 0?", question: "What happens if x is 0?", brushUps: [], evidence: [{ location: "made up", quote: "Dividing by x is always perfectly safe" }], gap: { claim: "Dividing by x is fine", correction: "Dividing by x loses x = 0." } }), { ...base, explanation: "I divide both sides by x so x = 3." });
+  assert.equal(wrong.verdict, "unclear");
+  assert.equal(wrong.gap, null, "nothing unsupported is saved to the notebook");
+  assert.deepEqual(wrong.evidence, []);
+  const right = await tutorTurn(fake({ verdict: "correct", reply: "Perfect.", question: "", brushUps: ["Next?"], evidence: [], gap: null }), base);
+  assert.equal(right.verdict, "unclear", "no praise without a quote from the source");
+  assert.deepEqual(right.brushUps, []);
+  assert.ok(right.question.length > 0, "the student is asked to restate");
+});
+
+test("a wrong explanation is challenged with a question; ungrounded quotes are dropped", async () => {
   const seen: Record<string, any>[] = [];
-  const turn = await tutorTurn(fake({ verdict: "incorrect", reply: "You found x = 3. What happens if x is 0?", question: "What happens if x is 0?", brushUps: ["should be ignored"], evidence: [{ location: "made up", quote: "Dividing by x is always perfectly safe" }], gap: { claim: "Dividing by x is fine", correction: "Dividing by x loses x = 0." } }, seen), { ...base, explanation: "I divide both sides by x so x = 3." });
+  const turn = await tutorTurn(fake({ verdict: "incorrect", reply: "You found x = 3. What happens if x is 0?", question: "What happens if x is 0?", brushUps: ["should be ignored"], evidence: [{ location: "made up", quote: "Dividing by x is always perfectly safe" }, { location: "Section 3", quote: "this step silently throws away the possibility that x = 0" }], gap: { claim: "Dividing by x is fine", correction: "Dividing by x loses x = 0." } }, seen), { ...base, explanation: "I divide both sides by x so x = 3." });
   assert.equal(turn.verdict, "incorrect");
   assert.equal(turn.question, "What happens if x is 0?");
   assert.deepEqual(turn.brushUps, []);
-  assert.deepEqual(turn.evidence, []);
+  assert.deepEqual(turn.evidence.map((e) => e.location), ["Section 3"]);
   assert.equal(turn.gap?.claim, "Dividing by x is fine");
   const instructions = String(seen[0].instructions);
   assert.match(instructions, /NEVER just say it is wrong/);
@@ -41,7 +53,7 @@ test("a wrong explanation is challenged with a question; ungrounded evidence is 
 });
 
 test("brush-ups are only offered after the main explanation or guidance", async () => {
-  const turn = await tutorTurn(fake({ verdict: "correct", reply: "Right.", question: "", brushUps: ["another?"], evidence: [], gap: null }), { ...base, stage: "brush_up", question: "What if x² = 5x?" });
+  const turn = await tutorTurn(fake({ verdict: "correct", reply: "Right.", question: "", brushUps: ["another?"], evidence: [{ location: "Section 3", quote: "rewrite the equation as x² − 3x = 0 and factorise" }], gap: null }), { ...base, stage: "brush_up", question: "What if x² = 5x?" });
   assert.deepEqual(turn.brushUps, []);
   assert.equal(turn.question, "");
 });
@@ -64,6 +76,27 @@ test("revisit picks the newest open mistake that has sources", () => {
   const entry = (id: string, at: string, extra: Partial<NotebookEntry> = {}): NotebookEntry => ({ id, origin: "Study Studio", title: id, explanation: "", feedback: "", at, status: "", sources: [{ title: "s", text: "some source text" }], href: "/studio", ...extra });
   assert.equal(nextToRevisit([entry("old", "2026-11-01"), entry("new", "2026-11-20"), entry("solved", "2026-11-25", { resolved: true }), entry("nosrc", "2026-11-26", { sources: [] })])?.id, "new");
   assert.equal(nextToRevisit([]), null);
+  // Self-marked entries were never checked: still open, but unchecked mistakes come first.
+  const self = entry("self", "2026-11-28", { resolved: true, resolvedBy: "self" });
+  assert.ok(isOpen(self));
+  assert.ok(!isOpen(entry("verified", "2026-11-28", { resolved: true, resolvedBy: "retest" })));
+  assert.equal(nextToRevisit([self, entry("old", "2026-11-01")])?.id, "old");
+  assert.equal(nextToRevisit([self])?.id, "self");
+});
+
+test("a saved study session is restored, and an unanswered explanation goes back into the draft", () => {
+  const now = Date.now();
+  const session: SavedSession = { v: 1, savedAt: now, materialIds: ["m1"], phase: "explain", level: "school", topic: "Dividing by x", topicInput: "dividing by x", passages, stage: "explain", question: "Why?", brushQueue: [], revisitId: null, draft: "",
+    messages: [{ role: "alfred", text: "Teach me." }, { role: "student", text: "We factorise first." }] };
+  const restored = readSession(JSON.stringify(session), now);
+  assert.equal(restored?.messages.length, 1);
+  assert.equal(restored?.draft, "We factorise first.");
+  assert.equal(restored?.topic, "Dividing by x");
+  assert.equal(readSession(JSON.stringify(session), now + SESSION_MAX_AGE_MS + 1), null, "old sessions expire");
+  assert.equal(readSession("{not json", now), null);
+  assert.equal(readSession(JSON.stringify({ ...session, materialIds: [] }), now), null);
+  const answered = { ...session, messages: [...session.messages, { role: "alfred" as const, text: "Matches your notes." }] };
+  assert.equal(readSession(JSON.stringify(answered), now)?.messages.length, 3);
 });
 
 test("sloppy model output is cleaned up instead of failing the turn", async () => {
