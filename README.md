@@ -81,3 +81,7 @@ Long explanations are safe: the recorder cuts speech at natural pauses (measured
 ## Credits
 
 Voice interaction is adapted from [SceneSense](https://github.com/anki0476/SceneSense). The landing page's retro computer is adapted from the author's [creativejuices](https://github.com/anki0476/creativejuices) portfolio. Product vision and roadmap: [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md).
+# Music attribution
+
+Background music is **City Nights** by [Purrple Cat](https://purrplecat.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original tracks come from the [creator's official downloads](https://purrplecat.itch.io/city-nights). Alfred concatenates the 11 tracks in album order and re-encodes them for looping playback. See [audio credits](public/audio/CITY-NIGHTS-CREDITS.txt) for track names, original-file hashes and modification details, and [the full licence](public/audio/CC-BY-4.0.txt). Preserve these notices with redistributed audio; the software licence does not replace the music licence.
+

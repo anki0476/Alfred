@@ -66,5 +66,12 @@ export default function AboutPage() {
     <h2>Your privacy, simply.</h2>
     <Grid items={privacy} />
     <p className="about-note">Text you send and voice you record are processed by our AI and speech providers (OpenAI and Sarvam) only to answer your request. Security is ongoing work, and no system can promise zero risk.</p>
+    <section id="music-credits">
+      <h2>Music credits.</h2>
+      <p><strong>City Nights</strong> by <a href="https://purrplecat.com/">Purrple Cat</a>, released April 20, 2021. Licensed under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International (CC BY 4.0)</a>.</p>
+      <p>Tracks: Crescent Moon, Star Bright, Solitude, Wish You Were Here, Visions, Can't Sleep, Dark Corners, Streetlights, Time to Think, Alley Cat and Dancing Shadows.</p>
+      <p>Audio downloaded from the <a href="https://purrplecat.itch.io/city-nights">creator's official album page</a>. For Alfred, the tracks were joined in album order and re-encoded as one looping MP3. No endorsement by the artist is implied.</p>
+      <p><a href="/audio/CITY-NIGHTS-CREDITS.txt">Attribution and source details</a> · <a href="/audio/CC-BY-4.0.txt">Full licence text</a></p>
+    </section>
   </main></div>;
 }
