@@ -17,7 +17,7 @@ export interface TimedUndoActionProps {
 }
 
 export const TimedUndoAction: FC<TimedUndoActionProps> = ({
-  initialSeconds = 10,
+  initialSeconds = 5,
   deleteLabel = 'Remove',
   undoLabel = 'Undo',
   icon,
