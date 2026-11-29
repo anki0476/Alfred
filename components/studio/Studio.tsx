@@ -22,6 +22,7 @@ import { isOpen, nextToRevisit, type NotebookEntry } from "../../lib/notebook";
 import type { Exchange, Language, Passage, Stage, TurnResult, Verdict } from "../../lib/tutor";
 import { levels, type Level } from "../../lib/levels";
 import { audioUrl, keepSpeech, storedSpeech } from "../../lib/tts-cache";
+import { notifyNotebookChanged } from "../../lib/study-todo";
 import "./studio.css";
 
 type Phase = "source" | "topic" | "explain" | "done";
@@ -30,6 +31,8 @@ const verdictLabel: Record<Verdict, string> = { correct: "Matches your source", 
 const HINT_AFTER_MS = 5000;
 // The 3D mascot (three.js) loads after the studio is interactive.
 const RetroComputer = lazy(() => import("../landing/RetroComputer").then((m) => ({ default: m.RetroComputer })));
+// The revision to-do (animated widget) loads as its own chunk.
+const StudyTodo = lazy(() => import("../StudyTodo"));
 
 // The conversation re-renders only when messages or speaking state change, not on every mic-level tick.
 const Conversation = memo(function Conversation({ messages, speaking, onSay, onStop, endRef }: { messages: Message[]; speaking: boolean; onSay: (text: string) => void; onStop: () => void; endRef: React.RefObject<HTMLDivElement | null> }) {
@@ -482,6 +485,7 @@ export default function Studio() {
       });
       setAssisted(false);
       if (result.savedMistake) setSaved((n) => n + 1);
+      if (result.savedMistake || result.resolved) notifyNotebookChanged();   // the to-do list and notebook update too
       const parts = [result.reply];
       if (result.verdict === "correct") {
         if (stage === "brush_up") {
@@ -607,6 +611,8 @@ export default function Studio() {
             <p>Bring your material, pick a topic, and explain it out loud. Alfred checks you against your own source.</p>
             <div className="studio-mascot"><Suspense fallback={<div className="computer-mount" aria-hidden="true" />}><RetroComputer sound={false} faceOnly listening={listening && !(premium && busy)} voiceLevelSource={levelShown} mood={!premium ? "idle" : busy ? "thinking" : moodFlash && moodFlash.until > Date.now() ? moodFlash.mood : phase === "done" ? "happy" : "idle"} /></Suspense></div>
           </div>
+
+          <Suspense fallback={null}><StudyTodo page="studio" /></Suspense>
 
           {configured && !configured.openai && <div className="notice"><div><strong>OpenAI key not set</strong><p>Alfred needs OPENAI_API_KEY on the server to read material and check explanations. Everything else still opens.</p></div></div>}
           {error && <div className="error" role="alert"><span>{error}</span><button className="text-button" onClick={() => setError("")}>Dismiss</button></div>}

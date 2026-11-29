@@ -1,0 +1,8 @@
+.study-todo{margin:0 0 18px;font-family:inherit}
+.study-todo .task-widget{max-width:100%}
+/* Alfred's base button reset (globals.css) is unlayered, so it would beat Tailwind's layered utilities.
+   Inside the widget, roll those properties back to the utility classes. */
+.task-widget button{border:revert-layer;background:revert-layer;display:revert-layer;align-items:revert-layer;justify-content:revert-layer;gap:revert-layer;transition:revert-layer;padding:revert-layer}
+.task-widget input::placeholder{color:#a3a3a3}
+.study-todo-error{margin:8px 4px 0;font-size:13px;color:#b42318}
+.notebook-page .study-todo{display:flex;justify-content:center;margin:18px 0 8px}
